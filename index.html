@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>누리정밀</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #1d2430;
+      --muted: #5b6575;
+      --line: #e2e6ec;
+      --accent: #2f5d8a;
+      --accent-soft: #e8f0f8;
+      --notice-bg: #fff7e6;
+      --notice-line: #f0c36d;
+      --notice-text: #6b4a00;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14181e;
+        --surface: #1c222a;
+        --text: #e6e9ee;
+        --muted: #a3acb9;
+        --line: #2c343f;
+        --accent: #7fb0e0;
+        --accent-soft: #22303f;
+        --notice-bg: #2a2416;
+        --notice-line: #8a6a2a;
+        --notice-text: #f0d79a;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      line-height: 1.7;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+    header .wrap {
+      padding-top: 20px;
+      padding-bottom: 20px;
+    }
+    .logo {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+    }
+    .tagline {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    main.wrap { padding-top: 32px; padding-bottom: 48px; }
+
+    section + section { margin-top: 40px; }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.25rem;
+    }
+
+    .intro p {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .notice {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 16px 20px;
+      background: var(--notice-bg);
+      border: 1px solid var(--notice-line);
+      border-radius: 12px;
+      color: var(--notice-text);
+    }
+    .notice-badge {
+      flex-shrink: 0;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--notice-line);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.8;
+    }
+    .notice strong { display: block; font-size: 1.05rem; }
+    .notice p { margin: 4px 0 0; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .card {
+      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .card .tag {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    footer .wrap { padding-top: 20px; padding-bottom: 28px; }
+    footer p { margin: 0; }
+
+    @media (max-width: 480px) {
+      main.wrap { padding-top: 24px; padding-bottom: 36px; }
+      section + section { margin-top: 32px; }
+      .logo { font-size: 1.3rem; }
+      .intro p { font-size: 1rem; }
+      .notice { flex-direction: column; gap: 8px; padding: 14px 16px; }
+      .cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1 class="logo">누리정밀</h1>
+      <p class="tagline">자동차·가전용 정밀 금속 부품 제조</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h2>회사 소개</h2>
+      <p>누리정밀은 자동차와 가전제품에 들어가는 정밀 금속 부품을 만드는 제조 회사입니다. 브래킷, 힌지처럼 작지만 꼭 필요한 부품을 프레스로 찍어 내고, 꼼꼼한 검사를 거쳐 고객사에 보냅니다. 직원 40명이 주문 접수부터 생산, 출하, 대금 회수까지 한 흐름으로 일하고 있습니다.</p>
+    </section>
+
+    <section>
+      <div class="notice" role="status">
+        <span class="notice-badge">안내</span>
+        <div>
+          <strong>통합 ERP 준비 중</strong>
+          <p>부서마다 따로 쓰던 엑셀과 장부를 하나의 시스템으로 모으고 있습니다. 준비가 끝나면 이 페이지에서 바로 들어갈 수 있습니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>부서 소개</h2>
+      <ul class="cards">
+        <li class="card">
+          <h3>영업팀</h3>
+          <p>고객사에서 주문을 받아 수주로 등록하고, 납기와 출하 일정을 챙깁니다.</p>
+          <span class="tag">수주 · 출하</span>
+        </li>
+        <li class="card">
+          <h3>구매팀</h3>
+          <p>강판, 볼트 같은 재료를 거래처에 발주하고, 안전재고가 떨어지지 않게 관리합니다.</p>
+          <span class="tag">발주 · 입고</span>
+        </li>
+        <li class="card">
+          <h3>생산팀</h3>
+          <p>프레스 설비에 작업지시를 내리고, 정해진 날짜까지 부품을 만들어 냅니다.</p>
+          <span class="tag">작업지시 · BOM</span>
+        </li>
+        <li class="card">
+          <h3>품질관리팀</h3>
+          <p>들어온 재료와 완성된 부품을 검사해서, 불량이 고객에게 가지 않도록 막습니다.</p>
+          <span class="tag">수입검사 · 출하검사</span>
+        </li>
+        <li class="card">
+          <h3>경영지원팀</h3>
+          <p>매출채권과 비용을 정리하고, 매달 재고실사로 장부와 실제 수량을 맞춥니다.</p>
+          <span class="tag">회계 · 재고실사</span>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>이 페이지에 나오는 회사와 인물은 가상이며, 실제 회사, 인물과 관계없습니다.</p>
+    </div>
+  </footer>
+</body>
+</html>
