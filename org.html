@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>누리정밀 조직도</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #1d2430;
+      --muted: #5b6575;
+      --line: #e2e6ec;
+      --tree: #b9c3d0;
+      --accent: #2f5d8a;
+      --accent-soft: #e8f0f8;
+      --on-accent: #ffffff;
+      --notice-bg: #fff7e6;
+      --notice-line: #f0c36d;
+      --notice-text: #6b4a00;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14181e;
+        --surface: #1c222a;
+        --text: #e6e9ee;
+        --muted: #a3acb9;
+        --line: #2c343f;
+        --tree: #4a5664;
+        --accent: #7fb0e0;
+        --accent-soft: #22303f;
+        --on-accent: #14181e;
+        --notice-bg: #2a2416;
+        --notice-line: #8a6a2a;
+        --notice-text: #f0d79a;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      line-height: 1.7;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+    header .wrap {
+      padding-top: 20px;
+      padding-bottom: 20px;
+    }
+    .logo {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .logo a { color: var(--accent); text-decoration: none; }
+    .tagline {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    main.wrap { padding-top: 32px; padding-bottom: 48px; }
+
+    section + section { margin-top: 40px; }
+
+    h2 {
+      margin: 0 0 4px;
+      font-size: 1.25rem;
+    }
+    .lead {
+      margin: 0 0 20px;
+      color: var(--muted);
+    }
+
+    .notice {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 14px 20px;
+      background: var(--notice-bg);
+      border: 1px solid var(--notice-line);
+      border-radius: 12px;
+      color: var(--notice-text);
+    }
+    .notice-badge {
+      flex-shrink: 0;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--notice-line);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.8;
+    }
+    .notice p { margin: 0; }
+
+    /* ---------- 조직도: 넓은 화면 (가로 트리) ---------- */
+    .org-top {
+      display: flex;
+      justify-content: center;
+    }
+    .ceo {
+      min-width: 220px;
+      padding: 14px 24px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: var(--on-accent);
+      text-align: center;
+    }
+    .ceo h3 { margin: 0; font-size: 1.15rem; }
+    .ceo p { margin: 2px 0 0; font-size: 0.9rem; opacity: 0.9; }
+
+    .connector {
+      width: 2px;
+      height: 24px;
+      margin: 0 auto;
+      background: var(--tree);
+    }
+
+    .branches {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .branch {
+      position: relative;
+      padding-top: 24px;
+    }
+    /* 가로선 */
+    .branch::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -6px;
+      right: -6px;
+      border-top: 2px solid var(--tree);
+    }
+    .branch:first-child::after { left: 50%; }
+    .branch:last-child::after { right: 50%; }
+    /* 세로선 */
+    .branch::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: calc(50% - 1px);
+      height: 24px;
+      border-left: 2px solid var(--tree);
+    }
+
+    .team {
+      height: 100%;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--accent);
+      border-radius: 12px;
+    }
+    .team-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .team h3 {
+      margin: 0;
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+    .count {
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .team ul {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .team li + li { margin-top: 2px; }
+    .lines {
+      margin: 12px 0 0;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .lines strong { color: var(--text); }
+
+    /* ---------- 표 ---------- */
+    .table-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+    th, td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    thead th {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    td.num, th.num { text-align: right; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: none; }
+    tfoot td {
+      border-top: 2px solid var(--tree);
+      border-bottom: none;
+      font-weight: 700;
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    footer .wrap { padding-top: 20px; padding-bottom: 28px; }
+    footer p { margin: 0; }
+    footer a { color: var(--accent); }
+
+    /* ---------- 좁은 화면 (세로 트리) ---------- */
+    @media (max-width: 880px) {
+      .org-top { justify-content: stretch; }
+      .ceo { flex: 1; min-width: 0; text-align: left; }
+      .connector { margin: 0 0 0 20px; height: 12px; }
+
+      .branches {
+        display: block;
+        margin-left: 20px;
+      }
+      .branch {
+        padding-top: 12px;
+        padding-left: 22px;
+      }
+      .branch::before {
+        top: 0;
+        bottom: 0;
+        left: 0;
+        height: auto;
+        border-left: 2px solid var(--tree);
+      }
+      .branch:last-child::before { bottom: auto; height: 36px; }
+      .branch::after,
+      .branch:first-child::after,
+      .branch:last-child::after {
+        top: 36px;
+        left: 0;
+        right: auto;
+        width: 22px;
+      }
+      .team { height: auto; }
+    }
+
+    @media (max-width: 480px) {
+      main.wrap { padding-top: 24px; padding-bottom: 36px; }
+      section + section { margin-top: 32px; }
+      .logo { font-size: 1.3rem; }
+      .notice { flex-direction: column; gap: 8px; padding: 12px 16px; }
+      .connector { margin-left: 12px; }
+      .branches { margin-left: 12px; }
+      .branch { padding-left: 16px; }
+      .branch::after,
+      .branch:first-child::after,
+      .branch:last-child::after { width: 16px; }
+      .team { padding: 14px; }
+      th, td { padding: 8px 10px; }
+      .col-work { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="logo"><a href="index.html">누리정밀</a></p>
+      <p class="tagline">조직도</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <div class="notice" role="note">
+        <span class="notice-badge">가상</span>
+        <p>가상 회사 실습용 페이지입니다. 실제 회사, 인물과 관계없습니다.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="org-title">
+      <h2 id="org-title">조직 구성</h2>
+      <p class="lead">대표 아래 5개 팀, 모두 40명이 일합니다.</p>
+
+      <div class="org">
+        <div class="org-top">
+          <div class="ceo">
+            <h3>대표</h3>
+            <p>1명 · 최종 결재, 월간 경영 회의</p>
+          </div>
+        </div>
+        <div class="connector" aria-hidden="true"></div>
+
+        <ul class="branches">
+          <li class="branch">
+            <article class="team">
+              <div class="team-head">
+                <h3>영업팀</h3>
+                <span class="count">4명</span>
+              </div>
+              <ul>
+                <li>고객 주문 접수(수주)</li>
+                <li>납기 약속</li>
+                <li>출하 요청</li>
+                <li>수금 확인</li>
+              </ul>
+            </article>
+          </li>
+          <li class="branch">
+            <article class="team">
+              <div class="team-head">
+                <h3>구매자재팀</h3>
+                <span class="count">3명</span>
+              </div>
+              <ul>
+                <li>원자재 발주</li>
+                <li>입고 확인</li>
+                <li>창고 재고 관리</li>
+              </ul>
+            </article>
+          </li>
+          <li class="branch">
+            <article class="team">
+              <div class="team-head">
+                <h3>생산팀</h3>
+                <span class="count">26명</span>
+              </div>
+              <ul>
+                <li>작업지시</li>
+                <li>생산 실적 기록</li>
+                <li>설비 관리</li>
+              </ul>
+              <p class="lines"><strong>사무 2명</strong> · 생산라인 3개<br>프레스 · CNC 가공 · 조립</p>
+            </article>
+          </li>
+          <li class="branch">
+            <article class="team">
+              <div class="team-head">
+                <h3>품질팀</h3>
+                <span class="count">3명</span>
+              </div>
+              <ul>
+                <li>입고 검사</li>
+                <li>출하 검사</li>
+                <li>불량 기록</li>
+              </ul>
+            </article>
+          </li>
+          <li class="branch">
+            <article class="team">
+              <div class="team-head">
+                <h3>경영지원팀</h3>
+                <span class="count">3명</span>
+              </div>
+              <ul>
+                <li>회계(매출·매입·미수금)</li>
+                <li>인사·급여</li>
+                <li>월말 마감</li>
+              </ul>
+            </article>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section aria-labelledby="count-title">
+      <h2 id="count-title">부서별 인원</h2>
+      <p class="lead">회사소개 자료의 조직 표를 그대로 옮겼습니다.</p>
+      <div class="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">부서</th>
+              <th scope="col" class="num">인원</th>
+              <th scope="col" class="col-work">주요 업무</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>대표</td><td class="num">1명</td><td class="col-work">최종 결재, 월간 경영 회의</td></tr>
+            <tr><td>영업팀</td><td class="num">4명</td><td class="col-work">수주, 납기 약속, 출하 요청, 수금 확인</td></tr>
+            <tr><td>구매자재팀</td><td class="num">3명</td><td class="col-work">원자재 발주, 입고 확인, 창고 재고 관리</td></tr>
+            <tr><td>생산팀</td><td class="num">26명</td><td class="col-work">작업지시, 생산 실적 기록, 설비 관리 (사무 2명)</td></tr>
+            <tr><td>품질팀</td><td class="num">3명</td><td class="col-work">입고 검사, 출하 검사, 불량 기록</td></tr>
+            <tr><td>경영지원팀</td><td class="num">3명</td><td class="col-work">회계, 인사·급여, 월말 마감</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><td>합계</td><td class="num">40명</td><td class="col-work">대표 1명과 5개 팀</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>이 페이지에 나오는 회사와 인물은 가상이며, 실제 회사, 인물과 관계없습니다. · <a href="index.html">처음으로</a></p>
+    </div>
+  </footer>
+</body>
+</html>
