@@ -314,7 +314,13 @@ const App = {
 
   async start() {
     // REQ-012: 저장해 둔 역할로 시작합니다 (없거나 틀리면 대표).
-    const saved = await store.getRole();
+    // 역할을 못 읽어도(예전 store.js 가 캐시에 남은 경우 등) 화면은 대표로 띄웁니다.
+    let saved = null;
+    try {
+      saved = await store.getRole();
+    } catch (err) {
+      console.error('역할을 읽지 못해 대표로 시작해요.', err);
+    }
     this.role = ROLES.includes(saved) ? saved : DEFAULT_ROLE;
     this.renderRoleSelect();
     this.renderMenu();
