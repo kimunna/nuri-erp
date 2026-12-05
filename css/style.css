@@ -266,6 +266,31 @@ tbody tr:last-child td { border-bottom: 0; }
 .role-table tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
 .note { margin-top: 10px; }
 
+/* SCR-02 · 03 기준정보 표 (T-04 · REQ-001) */
+button.danger { color: var(--error); }
+td.actions, th.actions { white-space: nowrap; text-align: right; }
+td.actions button + button { margin-left: 6px; }
+td.empty { padding: 24px; text-align: center; color: var(--muted); }
+tfoot tr.total td {
+  background: var(--accent-soft);
+  border-top: 2px solid var(--line);
+  border-bottom: 0;
+}
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+.summary-title { font-weight: 700; }
+.summary-item { font-weight: 700; font-variant-numeric: tabular-nums; }
+.summary-label {
+  margin-right: 6px;
+  font-weight: 400;
+  font-size: .85rem;
+  color: var(--muted);
+}
+
 /* ── 좁은 화면: 메뉴 접기 · 표 → 카드 (REQ-015) ── */
 @media (max-width: 767px) {
   .menu-toggle { display: inline-flex; }
@@ -293,7 +318,7 @@ tbody tr:last-child td { border-bottom: 0; }
   .toolbar .spacer { display: none; }
 
   .table-wrap { background: none; border: 0; }
-  table, thead, tbody, tr, th, td { display: block; }
+  table, thead, tbody, tfoot, tr, th, td { display: block; }
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   tbody tr {
     margin-bottom: 10px;
@@ -313,6 +338,19 @@ tbody tr:last-child td { border-bottom: 0; }
   tbody tr td:last-child { border-bottom: 0; }
   .role-table tr.total { border: 2px solid var(--accent); }
   .role-table tr.total td { border-top: 0; }
+
+  /* SCR-02 · 03: 버튼 칸 · 빈 목록 · 합계 행 카드 */
+  td.actions { justify-content: flex-end; gap: 8px; }
+  td.actions button + button { margin-left: 0; }
+  td.actions::before, td.empty::before, tfoot td::before { content: none; }
+  td.empty { display: block; padding: 12px 0; }
+  tfoot tr.total {
+    padding: 10px 12px;
+    background: var(--accent-soft);
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+  }
+  tfoot tr.total td { display: block; padding: 0; border: 0; }
   td::before {
     content: attr(data-label);
     color: var(--muted);

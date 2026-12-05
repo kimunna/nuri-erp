@@ -70,6 +70,18 @@ const SCREEN_LIMITS = {
 
 const DEFAULT_PATH = '#/dashboard';
 
+// 화면 공용 도구: 요소 하나 만들기 — el('p', { textContent: '글' }, [자식들])
+// 모든 화면 코드(js/modules/)가 같이 씁니다.
+function el(tag, props, children) {
+  const node = document.createElement(tag);
+  Object.assign(node, props || {});
+  for (const c of [].concat(children || [])) {
+    if (c == null) continue;
+    node.append(c);
+  }
+  return node;
+}
+
 // 예전 한 단계 주소 → 새 주소 (저장해 둔 즐겨찾기용)
 const OLD_PATHS = {
   '#/items': '#/master/items',
