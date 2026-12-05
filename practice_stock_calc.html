@@ -37,13 +37,13 @@
   <script>
     // 기초 재고 + 입고 − 출고 = 현재 재고
     document.getElementById('calc').addEventListener('click', function () {
-      const base = document.getElementById('base').value;
-      const inbound = document.getElementById('inbound').value;
-      const outbound = document.getElementById('outbound').value;
+      const base = Number(document.getElementById('base').value);
+      const inbound = Number(document.getElementById('inbound').value);
+      const outbound = Number(document.getElementById('outbound').value);
 
       const total = base + inbound - outbound;
 
-      document.getElementById('result').textContent = '현재 재고: ' + totl + ' EA';
+      document.getElementById('result').textContent = '현재 재고: ' + total + ' EA';
     });
   </script>
 </body>
