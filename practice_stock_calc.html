@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>재고 계산기 (고장 난 연습용)</title>
+  <link rel="icon" href="data:,">
+  <!-- Day03 예제 ③ 연습용: 일부러 고장 낸 재고 계산기. 오류 두 개를 찾아 고치는 연습을 합니다. -->
+  <style>
+    body { font-family: "Pretendard", "Malgun Gothic", sans-serif; background: #f4f6f9; color: #1d2433;
+           word-break: keep-all; padding: 32px 16px; }
+    .box { max-width: 420px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 24px;
+           box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    h1 { font-size: 1.3rem; margin: 0 0 16px; }
+    label { display: block; margin: 12px 0 4px; font-size: .95rem; }
+    input { width: 100%; padding: 8px; font-size: 1rem; box-sizing: border-box; }
+    button { margin-top: 18px; width: 100%; padding: 10px; font-size: 1rem; background: #2f6f9f; color: #fff;
+             border: 0; border-radius: 8px; cursor: pointer; }
+    #result { margin-top: 18px; font-size: 1.1rem; font-weight: 700; }
+    .note { margin-top: 12px; font-size: .85rem; color: #718096; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>누리정밀 재고 계산기</h1>
+    <label for="base">기초 재고</label>
+    <input id="base" type="number" value="600">
+    <label for="inbound">입고 수량</label>
+    <input id="inbound" type="number" value="50">
+    <label for="outbound">출고 수량</label>
+    <input id="outbound" type="number" value="150">
+    <button id="calc">계산하기</button>
+    <div id="result"></div>
+    <p class="note">※ 가상 회사 실습용 · 정답: 600 + 50 − 150 = 500</p>
+  </div>
+
+  <script>
+    // 기초 재고 + 입고 − 출고 = 현재 재고
+    document.getElementById('calc').addEventListener('click', function () {
+      const base = document.getElementById('base').value;
+      const inbound = document.getElementById('inbound').value;
+      const outbound = document.getElementById('outbound').value;
+
+      const total = base + inbound - outbound;
+
+      document.getElementById('result').textContent = '현재 재고: ' + totl + ' EA';
+    });
+  </script>
+</body>
+</html>
