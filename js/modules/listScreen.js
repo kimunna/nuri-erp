@@ -172,6 +172,15 @@ function createListScreen(config) {
       search,
       kindSelect,
       el('span', { className: 'spacer' }),
+      // REQ-018: 지금 화면에 보이는(찾기·구분이 적용된) 목록만 내려받습니다.
+      el('button', {
+        type: 'button',
+        textContent: '엑셀용 CSV 받기',
+        onclick: () => {
+          const headers = config.fields.map((f) => f.key).concat('createdAt');
+          CsvExport.download(config.collection, headers, filterRows(all));
+        },
+      }),
       el('button', {
         type: 'button',
         className: 'primary',
