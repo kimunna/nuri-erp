@@ -76,6 +76,17 @@ body {
   color: var(--text);
   text-decoration: none;
 }
+/* 버전 표시 (README 버전 표와 같게) */
+.app-version {
+  padding: 1px 8px;
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  white-space: nowrap;
+}
 .role-slot { margin-left: auto; }
 
 /* REQ-012: 상단 [역할 ▼] (SCR-19) */
