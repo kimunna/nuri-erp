@@ -291,6 +291,15 @@ tfoot tr.total td {
   color: var(--muted);
 }
 
+/* SCR-04 BOM (T-06 · REQ-007) */
+.field-inline { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.field-inline > span { font-size: .9rem; color: var(--muted); white-space: nowrap; }
+.field-inline select, .field-inline input { min-width: 0; }
+.run-qty input { width: 120px; }
+.bom-table td.need { font-weight: 700; }
+td.muted { color: var(--muted); }
+.bom-add { margin-top: 16px; }
+
 /* SCR-05 CSV 가져오기 (T-05 · REQ-001) */
 .content > h2 { margin: 24px 0 8px; font-size: 1.1rem; }
 .data-table tr.total td { font-weight: 700; border-top: 2px solid var(--line); background: var(--accent-soft); }
@@ -358,6 +367,10 @@ tfoot tr.total td {
     border-radius: 12px;
   }
   tfoot tr.total td { display: block; padding: 0; border: 0; }
+
+  /* SCR-04: 품목 · 생산 수량 칸을 한 줄씩 */
+  .field-inline { flex: 1 1 100%; }
+  .field-inline select, .field-inline input, .run-qty input { flex: 1; width: auto; }
 
   /* SCR-05: 합계 행 카드 */
   .data-table tr.total { background: var(--accent-soft); border: 2px solid var(--accent); }

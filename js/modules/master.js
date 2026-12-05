@@ -1,5 +1,6 @@
-// 기준정보 모듈 (T-04) — SCR-02 품목 · SCR-03 거래처 — REQ-001
-// 목록 · 구분 거르기 · 찾기 · 등록 · 수정 · 삭제(확인창) · 표 아래 합계 행
+// 기준정보 모듈 (T-04 · T-06) — SCR-02 품목 · SCR-03 거래처 (REQ-001) · SCR-04 BOM (REQ-007)
+// 품목 · 거래처: 목록 · 구분 거르기 · 찾기 · 등록 · 수정 · 삭제(확인창) · 표 아래 합계 행
+// BOM: 완제품 · 반제품을 고르면 재료 목록, 생산 수량별 필요량, 재료 추가 · 빼기
 // 칸은 설계서 1.2 데이터 사전 그대로이고, 화면에는 한글 표시 이름을 씁니다.
 // 데이터는 store 함수로만 읽고 씁니다. 엑셀용 CSV 받기(REQ-018)는 js/csv.js 를 씁니다.
 
@@ -298,10 +299,10 @@ const Master = (() => {
     return { render };
   }
 
-  return { createScreen };
+  return { createScreen, josa, formatNumber };
 })();
 
-// 데이터 사전 1.2 items (6칸) · partners (3칸) — REQ-001
+// 데이터 사전 1.2 items (6칸) · partners (3칸) · boms (4칸) — REQ-001, 007
 // CSV 가져오기(SCR-05, js/modules/data.js)도 같은 칸 목록으로 점검합니다.
 const ITEM_FIELDS = [
   { key: 'id', label: '품목 코드', type: 'text', placeholder: 'FG-001' },
@@ -315,6 +316,13 @@ const PARTNER_FIELDS = [
   { key: 'id', label: '거래처 코드', type: 'text', placeholder: 'C-001' },
   { key: 'name', label: '거래처명', type: 'text', placeholder: '고객사01' },
   { key: 'kind', label: '구분', type: 'select', options: Object.keys(PARTNER_PREFIX) },
+];
+// 데이터 사전 1.2 boms (4칸) — REQ-007. 이름은 데이터 사전 표시 이름 그대로입니다.
+const BOM_FIELDS = [
+  { key: 'id', label: 'BOM 번호', type: 'text' },
+  { key: 'productId', label: '완제품', type: 'text' },
+  { key: 'materialId', label: '재료', type: 'text' },
+  { key: 'qty', label: '1개당 수량', type: 'number' },
 ];
 
 // SCR-02 품목 — REQ-001
@@ -332,3 +340,234 @@ App.register('#/master/partners', Master.createScreen({
   prefix: PARTNER_PREFIX,
   fields: PARTNER_FIELDS,
 }));
+
+// ── SCR-04 BOM (T-06) — REQ-007 ──
+// 완제품 · 반제품을 고르면 재료 목록(재료 코드 · 재료명 · 1개당 소요량 · 단위)을 보여 줍니다.
+// 생산 수량을 넣으면 재료별 필요량 = 1개당 소요량 × 생산 수량 (REQ-009 실적 반영과 같은 계산)
+// 재료는 한 단계만 보여 줍니다. 재료가 반제품이어도 그 반제품의 재료까지 풀지 않습니다.
+const BomScreen = (() => {
+  const { josa } = Master;
+  const PRODUCT_KINDS = ['완제품', '반제품']; // BOM 을 가진 품목
+  const state = { productId: '', runQty: '1', message: null };
+
+  // 소수 오차 정리: 0.55 × 3 = 1.6500000000000001 → 1.65 (소수 6자리에서 반올림)
+  function tidy(n) {
+    return Math.round(n * 1e6) / 1e6;
+  }
+
+  function fmtQty(n) {
+    return Number(n).toLocaleString('ko-KR', { maximumFractionDigits: 6 });
+  }
+
+  function byId(a, b) {
+    return String(a.id).localeCompare(String(b.id), 'ko');
+  }
+
+  function td(label, text, className) {
+    const cell = el('td', { className: className || '', textContent: text });
+    cell.dataset.label = label;
+    return cell;
+  }
+
+  // 생산 수량 → 숫자 (틀리면 null)
+  function runQtyOf() {
+    const n = Number(String(state.runQty).replace(/,/g, '').trim());
+    return String(state.runQty).trim() !== '' && Number.isFinite(n) && n > 0 ? n : null;
+  }
+
+  // REQ-007: 재료 목록 표 + 합계 행 (재료 수 · 생산 수량 · 단위별 필요량 합계)
+  function buildTable(lines, itemOf, product, editable, rerender) {
+    const run = runQtyOf();
+    const heads = ['재료 코드', '재료명', '1개당 소요량', '단위', '필요량'];
+    const numCols = [false, false, true, false, true];
+    const colCount = heads.length + (editable ? 1 : 0);
+
+    const head = el('tr', {}, heads.map((h, i) => el('th', { scope: 'col', className: numCols[i] ? 'num' : '', textContent: h }))
+      .concat(editable ? el('th', { scope: 'col', className: 'actions', textContent: '관리' }) : []));
+
+    const needByUnit = {}; // 단위 → 필요량 합계
+    const body = lines.map((b) => {
+      const m = itemOf[b.materialId];
+      const unit = m ? m.unit : '';
+      const need = run === null ? null : tidy(Number(b.qty) * run);
+      if (need !== null) needByUnit[unit || '단위 없음'] = tidy((needByUnit[unit || '단위 없음'] || 0) + need);
+      const cells = [
+        td('재료 코드', b.materialId),
+        td('재료명', m ? m.name : '(품목에 없는 코드)', m ? '' : 'muted'),
+        td('1개당 소요량', fmtQty(b.qty), 'num'),
+        td('단위', unit),
+        td('필요량', need === null ? '—' : fmtQty(need), 'num need'),
+      ];
+      if (editable) {
+        cells.push(el('td', { className: 'actions' }, el('button', {
+          type: 'button',
+          className: 'danger',
+          textContent: '빼기',
+          onclick: () => removeLine(b, m, product, rerender),
+        })));
+      }
+      return el('tr', {}, cells);
+    });
+
+    if (!lines.length) {
+      body.push(el('tr', {}, el('td', { className: 'empty', colSpan: colCount, textContent: '등록된 재료가 없어요.' })));
+    }
+
+    // 합계 행
+    const part = (label, value) => el('span', { className: 'summary-item' }, [
+      el('span', { className: 'summary-label', textContent: label }),
+      el('span', { textContent: value }),
+    ]);
+    const units = Object.keys(needByUnit);
+    const summary = el('div', { className: 'summary' }, [
+      el('span', { className: 'summary-title', textContent: '합계' }),
+      part('재료', lines.length + '종'),
+      part('생산 수량', run === null ? '—' : fmtQty(run) + (product.unit ? ' ' + product.unit : '')),
+      part('단위별 필요량', units.length ? units.map((u) => fmtQty(needByUnit[u]) + ' ' + u).join(' · ') : '—'),
+    ]);
+
+    return el('div', { className: 'table-wrap' }, el('table', { className: 'master-table bom-table' }, [
+      el('thead', {}, head),
+      el('tbody', {}, body),
+      el('tfoot', {}, el('tr', { className: 'total' }, el('td', { colSpan: colCount }, summary))),
+    ]));
+  }
+
+  // REQ-007: 재료 빼기 — 확인창에서 [확인]을 눌러야 뺍니다.
+  async function removeLine(b, m, product, rerender) {
+    const name = m ? m.name : '';
+    const what = name ? b.materialId + ' ' + josa(name, '을', '를') : josa(b.materialId, '을', '를');
+    const ok = window.confirm(product.id + ' ' + product.name + '에서 재료 ' + what + ' 뺄까요?');
+    if (!ok) return;
+    try {
+      const done = await store.remove('boms', b.id);
+      state.message = done
+        ? { ok: true, text: b.materialId + ' ' + name + ' 뺐어요.' }
+        : { ok: false, text: '이미 빠진 재료예요.' };
+    } catch (err) {
+      state.message = { ok: false, text: err.message };
+    }
+    rerender();
+  }
+
+  // REQ-007: 재료 추가 칸 (같은 재료 중복 금지, 소요량 0보다 큼)
+  function buildAddForm(product, items, rerender) {
+    // 재료 후보: 완제품이 아닌 품목, 자기 자신 제외
+    const candidates = items.filter((i) => i.kind !== '완제품' && i.id !== product.id).sort(byId);
+    const materialSelect = el('select', { name: 'materialId' }, [el('option', { value: '', textContent: '고르세요' })]
+      .concat(['반제품', '원자재', '부자재'].map((k) => el('optgroup', { label: k },
+        candidates.filter((i) => i.kind === k).map((i) => el('option', { value: i.id, textContent: i.id + ' ' + i.name + ' (' + i.unit + ')' }))))));
+    const qtyInput = el('input', { name: 'qty', type: 'number', min: '0', step: 'any', inputMode: 'decimal', placeholder: '0.4' });
+
+    const msg = el('p', { className: 'message error', hidden: true });
+    msg.setAttribute('role', 'alert');
+    const form = el('form', { className: 'form-panel bom-add', noValidate: true }, [
+      el('h2', { textContent: '재료 추가 · ' + product.id + ' ' + product.name }),
+      el('div', { className: 'form-grid' }, [
+        el('label', {}, ['재료', materialSelect]),
+        el('label', {}, ['1개당 소요량', qtyInput]),
+      ]),
+      msg,
+      el('div', { className: 'form-actions' }, el('button', { type: 'submit', className: 'primary', textContent: '재료 추가' })),
+    ]);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const materialId = materialSelect.value;
+        if (!materialId) throw new Error('재료를 골라 주세요.');
+        if (materialId === product.id) throw new Error('자기 자신은 재료가 될 수 없어요.');
+        const raw = qtyInput.value.trim();
+        const qty = tidy(Number(raw));
+        if (raw === '' || !Number.isFinite(qty) || qty <= 0) {
+          throw new Error('1개당 소요량은 0보다 큰 숫자로 넣어 주세요 (소수 6자리까지).');
+        }
+        // 같은 완제품에 같은 재료는 한 줄만 (대소문자 구분 없이)
+        const lines = await store.list('boms');
+        const dup = lines.find((b) => String(b.productId).toUpperCase() === product.id.toUpperCase()
+          && String(b.materialId).toUpperCase() === materialId.toUpperCase());
+        if (dup) {
+          throw new Error('이미 들어 있는 재료예요: ' + materialId + ' (1개당 ' + fmtQty(dup.qty) + '). 소요량을 바꾸려면 빼고 다시 넣어 주세요.');
+        }
+        await store.save('boms', { productId: product.id, materialId, qty });
+        const m = candidates.find((i) => i.id === materialId);
+        state.message = { ok: true, text: materialId + ' ' + (m ? m.name : '') + ' 추가했어요 (1개당 ' + fmtQty(qty) + (m ? ' ' + m.unit : '') + ').' };
+        rerender();
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.hidden = false;
+      }
+    });
+    return form;
+  }
+
+  async function render(content) {
+    const rerender = () => render(content);
+    // REQ-012: △(보기) 역할은 조회만 — 재료 추가 · 빼기를 그리지 않습니다.
+    const editable = App.canEdit();
+    const [items, boms] = await Promise.all([store.list('items'), store.list('boms')]);
+    const itemOf = {};
+    for (const i of items) itemOf[i.id] = i;
+    const products = items.filter((i) => PRODUCT_KINDS.includes(i.kind)).sort(byId);
+
+    if (!products.length) {
+      content.replaceChildren(
+        el('h1', { textContent: 'BOM' }),
+        el('p', { className: 'placeholder', textContent: 'BOM을 만들 완제품 · 반제품이 없어요. 품목 화면에서 등록하거나, 데이터관리 › CSV 가져오기에서 샘플을 불러와 주세요.' }),
+      );
+      return;
+    }
+    if (!products.some((p) => p.id === state.productId)) state.productId = products[0].id;
+    const product = itemOf[state.productId];
+
+    const countOf = {};
+    for (const b of boms) countOf[b.productId] = (countOf[b.productId] || 0) + 1;
+    const lines = boms.filter((b) => b.productId === product.id)
+      .sort((a, b) => String(a.materialId).localeCompare(String(b.materialId), 'ko'));
+
+    // REQ-007: 완제품 · 반제품 고르기 (괄호 안은 재료 수)
+    const productSelect = el('select', {
+      onchange: (e) => { state.productId = e.target.value; state.message = null; rerender(); },
+    }, PRODUCT_KINDS.map((k) => el('optgroup', { label: k },
+      products.filter((p) => p.kind === k).map((p) => el('option', {
+        value: p.id,
+        textContent: p.id + ' ' + p.name + ' (재료 ' + (countOf[p.id] || 0) + ')',
+      })))));
+    productSelect.value = product.id;
+
+    // 생산 수량 — 넣는 동안에는 표만 다시 그립니다 (입력 칸 포커스 유지).
+    const runInput = el('input', {
+      type: 'number', min: '0', step: 'any', inputMode: 'decimal', value: state.runQty,
+      oninput: (e) => { state.runQty = e.target.value; updateList(); },
+    });
+    const runHint = el('p', { className: 'message error', hidden: true, textContent: '생산 수량은 0보다 큰 숫자로 넣어 주세요.' });
+
+    const toolbar = el('div', { className: 'toolbar' }, [
+      el('label', { className: 'field-inline' }, [el('span', { textContent: '품목' }), productSelect]),
+      el('label', { className: 'field-inline run-qty' }, [el('span', { textContent: '생산 수량' }), runInput]),
+    ]);
+
+    const listBox = el('div');
+    function updateList() {
+      runHint.hidden = runQtyOf() !== null;
+      listBox.replaceChildren(buildTable(lines, itemOf, product, editable, rerender));
+    }
+
+    const parts = [
+      el('h1', { textContent: 'BOM' }),
+      toolbar,
+      runHint,
+      state.message ? el('p', { className: 'message ' + (state.message.ok ? 'ok' : 'error'), textContent: state.message.text }) : null,
+      listBox,
+      editable ? buildAddForm(product, items, rerender) : null,
+    ];
+    content.replaceChildren(...parts.filter(Boolean));
+    state.message = null; // 알림은 한 번만 보여 줍니다.
+    updateList();
+  }
+
+  return { render, tidy };
+})();
+
+// SCR-04 BOM — REQ-007
+App.register('#/master/bom', BomScreen);
