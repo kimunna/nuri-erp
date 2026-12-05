@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>누리정밀 ERP</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/style.css?v=t06">
+  <link rel="stylesheet" href="css/style.css?v=v0.1">
 </head>
 <body>
   <!-- 화면 틀 (T-01) — 설계서 2.1 메뉴 · 2.2 화면 · 2.4 휴대폰 원칙 · REQ-015 -->
@@ -15,6 +15,8 @@
       <span aria-hidden="true">☰</span><span class="sr-only">메뉴 열기</span>
     </button>
     <a class="logo" href="#/dashboard">누리정밀 ERP</a>
+    <!-- 버전 표시 — README.md 버전 표와 같게 바꿉니다 (v0.1 = Day03 구현 1) -->
+    <span class="app-version" title="Day03 구현 1 · 공통 플랫폼 + 기준정보">v0.1</span>
     <!-- SCR-19 역할 바꾸기 (T-03 · REQ-012) — js/app.js 가 [역할 ▼] 선택 상자를 넣습니다 -->
     <div class="role-slot" id="role-slot"></div>
   </header>
@@ -30,11 +32,11 @@
   </footer>
 
   <!-- ?v= 는 브라우저가 예전 파일을 쓰지 않게 하는 버전 표시입니다. JS·CSS 를 바꿔 올릴 때 함께 바꿉니다. -->
-  <script src="js/store.js?v=t06"></script>
-  <script src="js/app.js?v=t06"></script>
-  <script src="js/csv.js?v=t06"></script>
-  <script src="js/modules/master.js?v=t06"></script>
-  <script src="js/modules/data.js?v=t06"></script>
-  <script src="js/modules/roles.js?v=t06"></script>
+  <script src="js/store.js?v=v0.1"></script>
+  <script src="js/app.js?v=v0.1"></script>
+  <script src="js/csv.js?v=v0.1"></script>
+  <script src="js/modules/master.js?v=v0.1"></script>
+  <script src="js/modules/data.js?v=v0.1"></script>
+  <script src="js/modules/roles.js?v=v0.1"></script>
 </body>
 </html>
