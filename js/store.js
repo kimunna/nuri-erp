@@ -1,5 +1,6 @@
-// 누리정밀 ERP 저장 창구 (T-02) — 설계서 1.4
-// 화면은 데이터를 직접 만지지 않고, 이 파일의 함수 7개로만 읽고 씁니다.
+// 누리정밀 ERP 저장 창구 (T-02 · T-03) — 설계서 1.4
+// 화면은 데이터를 직접 만지지 않고, 이 파일의 함수로만 읽고 씁니다.
+// 업무 데이터 함수 7개 + 화면 설정 함수 2개(getRole · setRole, T-03)입니다.
 // 함수는 모두 async 입니다. 부르는 쪽은 반드시 await 를 씁니다.
 // 지금 저장 위치는 브라우저 저장소(localStorage), 키는 "nuri.저장이름" 입니다.
 // localStorage 는 이 파일에서만 씁니다. 나중에 서버로 바꿔도 화면 코드는 그대로입니다.
@@ -156,6 +157,30 @@ const store = (() => {
       }
       for (const name of Object.keys(ready)) write(name, ready[name]);
       return count;
+    },
+
+    // ── 화면 설정 함수 2개 (T-03 · 설계서 3장) ──
+    // REQ-012: 지금 고른 역할 하나만 키 "nuri.role" 에 둡니다.
+    // 업무 데이터가 아니라서 저장 대상 13종에 넣지 않고, exportAll 에도 들어가지 않습니다.
+
+    // 저장해 둔 역할 → 글자 또는 null
+    async getRole() {
+      try {
+        return localStorage.getItem(KEY_PREFIX + 'role');
+      } catch (err) {
+        console.error('역할 읽기 실패', err);
+        return null;
+      }
+    },
+
+    // 고른 역할을 저장 → 저장한 역할
+    async setRole(role) {
+      try {
+        localStorage.setItem(KEY_PREFIX + 'role', String(role));
+      } catch (err) {
+        throw new Error('역할을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.');
+      }
+      return String(role);
     },
   };
 })();

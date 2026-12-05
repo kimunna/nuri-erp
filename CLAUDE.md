@@ -19,6 +19,7 @@
 ## 데이터 규칙
 - 데이터는 `js/store.js` 함수로만 읽고 쓴다 (`localStorage` 직접 사용 금지)
 - 함수: `list` · `get` · `save` · `remove` · `stockOf` · `exportAll` · `importAll`
+- 화면 설정 함수: `getRole` · `setRole` (고른 역할 `nuri.role`, 저장 대상 13종 아님)
 - store 함수는 모두 `async`, 부르는 쪽은 반드시 `await`
 - 저장 이름은 영어(`workOrders`), 화면 표시는 한글(작업지시)
 - 금액은 원 단위 정수 (소수점 없음, 부가세 제외)

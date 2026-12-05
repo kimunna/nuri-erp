@@ -1,8 +1,8 @@
-// 누리정밀 ERP 화면 틀 (T-01) — REQ-015
-// 메뉴 9개 · 해시 라우팅(#/메뉴/화면) · 휴대폰 메뉴 접기
-// 메뉴와 주소는 설계서 2.1 · 2.2 그대로입니다.
+// 누리정밀 ERP 화면 틀 (T-01 · T-03) — REQ-015, REQ-012
+// 메뉴 10개 · 해시 라우팅(#/메뉴/화면) · 휴대폰 메뉴 접기 · 역할 바꾸기
+// 메뉴와 주소는 설계서 2.1 · 2.2, 권한은 설계서 3장 그대로입니다.
 
-// REQ-015: 메뉴 9개와 화면 18개 (SCR-19 역할 바꾸기는 상단 막대)
+// REQ-015: 메뉴 10개와 화면 19개 (SCR-19 는 상단 [역할 ▼] + 설정 화면)
 const MENUS = [
   { key: 'dashboard', name: '대시보드', screens: [
     { scr: 'SCR-01', title: '경영 대시보드', path: '#/dashboard', task: 'T-21' },
@@ -40,7 +40,33 @@ const MENUS = [
   { key: 'data', name: '데이터관리', screens: [
     { scr: 'SCR-05', title: 'CSV 가져오기', path: '#/data/import', task: 'T-05' },
   ] },
+  { key: 'settings', name: '설정', screens: [
+    { scr: 'SCR-19', title: '역할별 메뉴', path: '#/settings/roles', task: 'T-03' },
+  ] },
 ];
+
+// REQ-012: 역할 4개와 권한표 (설계서 3장). 저장하지 않고 코드 상수로 둡니다.
+const ROLES = ['대표', '부서장', '직원', '현장'];
+const DEFAULT_ROLE = '대표';
+
+// ○ 사용 · △ 보기(조회만) · × 숨김
+const PERMISSIONS = {
+  dashboard:  { 대표: '○', 부서장: '○', 직원: '×', 현장: '×' },
+  master:     { 대표: '△', 부서장: '○', 직원: '○', 현장: '×' },
+  sales:      { 대표: '△', 부서장: '○', 직원: '○', 현장: '×' },
+  stock:      { 대표: '△', 부서장: '○', 직원: '○', 현장: '×' },
+  purchase:   { 대표: '△', 부서장: '○', 직원: '○', 현장: '×' },
+  production: { 대표: '△', 부서장: '○', 직원: '○', 현장: '△' },
+  accounting: { 대표: '△', 부서장: '○', 직원: '○', 현장: '×' },
+  approval:   { 대표: '○', 부서장: '○', 직원: '○', 현장: '×' },
+  data:       { 대표: '×', 부서장: '○', 직원: '×', 현장: '×' },
+  settings:   { 대표: '○', 부서장: '○', 직원: '○', 현장: '○' },
+};
+
+// REQ-012: 메뉴 안에서 일부 화면만 보이는 경우 — 현장은 생산 중 작업지시만
+const SCREEN_LIMITS = {
+  현장: { production: ['SCR-13'] },
+};
 
 const DEFAULT_PATH = '#/dashboard';
 
@@ -67,6 +93,7 @@ const OLD_PATHS = {
 
 const App = {
   screens: {},
+  role: DEFAULT_ROLE,
 
   // 화면 코드(js/modules/)가 자기 주소와 그리는 함수를 등록합니다.
   // screen = { render(content) } — render 는 async 여도 됩니다.
@@ -82,21 +109,85 @@ const App = {
     return null;
   },
 
-  // REQ-015: 메뉴 그리기 (메뉴 이름 아래 화면 링크)
+  findMenu(path) {
+    return MENUS.find((m) => m.screens.some((s) => s.path === path)) || null;
+  },
+
+  // ── REQ-012: 권한표 읽기 ──
+
+  // 메뉴 하나의 권한 → '○' / '△' / '×'
+  permOf(menuKey, role = this.role) {
+    const row = PERMISSIONS[menuKey];
+    return (row && row[role]) || '×';
+  },
+
+  // 이 역할에게 보이는 화면들 (숨김 메뉴면 빈 배열)
+  visibleScreens(menu, role = this.role) {
+    if (this.permOf(menu.key, role) === '×') return [];
+    const only = (SCREEN_LIMITS[role] || {})[menu.key];
+    return only ? menu.screens.filter((s) => only.includes(s.scr)) : menu.screens;
+  },
+
+  canSee(path, role = this.role) {
+    const menu = this.findMenu(path);
+    return !!menu && this.visibleScreens(menu, role).some((s) => s.path === path);
+  },
+
+  // △(보기) 메뉴에서는 등록·수정을 하지 않습니다. 화면 코드가 부릅니다.
+  canEdit(path = location.hash, role = this.role) {
+    const menu = this.findMenu(path);
+    return !!menu && this.canSee(path, role) && this.permOf(menu.key, role) === '○';
+  },
+
+  // 역할의 첫 화면: 보이는 화면 중 맨 위
+  homePath(role = this.role) {
+    for (const menu of MENUS) {
+      const screens = this.visibleScreens(menu, role);
+      if (screens.length) return screens[0].path;
+    }
+    return DEFAULT_PATH;
+  },
+
+  // 역할별 메뉴 수 → { use: ○, view: △, hidden: ×, visible: ○ + △ }
+  menuCountOf(role) {
+    const count = { use: 0, view: 0, hidden: 0, visible: 0 };
+    for (const menu of MENUS) {
+      const perm = this.permOf(menu.key, role);
+      if (perm === '○') count.use += 1;
+      else if (perm === '△') count.view += 1;
+      else count.hidden += 1;
+    }
+    count.visible = count.use + count.view;
+    return count;
+  },
+
+  // REQ-012 · REQ-015: 메뉴 그리기 (역할에게 보이는 메뉴만, △ 는 "보기" 표시)
   renderMenu() {
     const nav = document.getElementById('side-menu');
     nav.textContent = '';
     for (const menu of MENUS) {
+      const screens = this.visibleScreens(menu);
+      if (!screens.length) continue;
+      const perm = this.permOf(menu.key);
+
       const group = document.createElement('div');
       group.className = 'menu-group';
       group.dataset.menu = menu.key;
+      group.dataset.perm = perm;
 
       const name = document.createElement('p');
       name.className = 'menu-group-name';
       name.textContent = menu.name;
+      if (perm === '△') {
+        const badge = document.createElement('span');
+        badge.className = 'view-badge';
+        badge.textContent = '보기';
+        badge.title = '조회만 할 수 있어요';
+        name.appendChild(badge);
+      }
       group.appendChild(name);
 
-      for (const s of menu.screens) {
+      for (const s of screens) {
         const a = document.createElement('a');
         a.className = 'menu-link';
         a.href = s.path;
@@ -105,6 +196,45 @@ const App = {
       }
       nav.appendChild(group);
     }
+    document.querySelector('.logo').setAttribute('href', this.homePath());
+  },
+
+  // REQ-012: 상단 [역할 ▼] 선택 상자 (SCR-19)
+  renderRoleSelect() {
+    const slot = document.getElementById('role-slot');
+    const label = document.createElement('label');
+    label.className = 'role-label';
+
+    const text = document.createElement('span');
+    text.className = 'role-label-text';
+    text.textContent = '역할';
+
+    const select = document.createElement('select');
+    select.id = 'role-select';
+    for (const r of ROLES) {
+      const opt = document.createElement('option');
+      opt.value = r;
+      opt.textContent = r;
+      select.appendChild(opt);
+    }
+    select.value = this.role;
+    select.addEventListener('change', () => this.changeRole(select.value));
+
+    label.append(text, select);
+    slot.replaceChildren(label);
+  },
+
+  // REQ-012: 역할을 바꾸면 저장하고, 메뉴와 지금 화면을 다시 그립니다.
+  async changeRole(role) {
+    if (!ROLES.includes(role)) return;
+    this.role = role;
+    try {
+      await store.setRole(role);
+    } catch (err) {
+      console.error(err);
+    }
+    this.renderMenu();
+    await this.route();
   },
 
   markCurrent(path) {
@@ -135,7 +265,7 @@ const App = {
     const path = location.hash;
 
     if (!path) {
-      location.replace(DEFAULT_PATH);
+      location.replace(this.homePath());
       return;
     }
     if (OLD_PATHS[path]) {
@@ -143,8 +273,9 @@ const App = {
       return;
     }
     const info = this.findScreen(path);
-    if (!info) {
-      location.replace(DEFAULT_PATH);
+    // REQ-012: 숨김 메뉴는 주소를 직접 쳐도 들어갈 수 없고, 역할의 첫 화면으로 갑니다.
+    if (!info || !this.canSee(path)) {
+      location.replace(this.homePath());
       return;
     }
 
@@ -181,7 +312,11 @@ const App = {
     document.getElementById('menu-toggle').setAttribute('aria-expanded', 'false');
   },
 
-  start() {
+  async start() {
+    // REQ-012: 저장해 둔 역할로 시작합니다 (없거나 틀리면 대표).
+    const saved = await store.getRole();
+    this.role = ROLES.includes(saved) ? saved : DEFAULT_ROLE;
+    this.renderRoleSelect();
     this.renderMenu();
     document.getElementById('menu-toggle').addEventListener('click', () => this.toggleMenu());
     // 지금 화면 링크를 다시 눌러도(주소 그대로) 메뉴는 닫습니다.
