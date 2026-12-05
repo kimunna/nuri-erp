@@ -8,13 +8,15 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- 화면 틀 (T-01) — REQ-015 -->
+  <!-- 화면 틀 (T-01) — 설계서 2.1 메뉴 · 2.2 화면 · 2.4 휴대폰 원칙 · REQ-015 -->
   <header class="topbar">
+    <!-- REQ-015: 좁은 화면에서만 보이는 메뉴 버튼 -->
     <button type="button" class="menu-toggle" id="menu-toggle" aria-controls="side-menu" aria-expanded="false">
       <span aria-hidden="true">☰</span><span class="sr-only">메뉴 열기</span>
     </button>
-    <p class="logo">누리정밀 ERP</p>
-    <div class="role-slot" id="role-slot"><!-- 역할 바꾸기 (T-03 · SCR-19) 자리 --></div>
+    <a class="logo" href="#/dashboard">누리정밀 ERP</a>
+    <!-- SCR-19 역할 바꾸기 자리 (T-03 · REQ-012) -->
+    <div class="role-slot" id="role-slot"></div>
   </header>
   <p class="notice">가상 회사 실습용 화면입니다. 실제 회사·인물과 관계없습니다.</p>
 
@@ -22,6 +24,10 @@
     <nav class="side-menu" id="side-menu" aria-label="주 메뉴"></nav>
     <main class="content" id="content" tabindex="-1"></main>
   </div>
+
+  <footer class="site-footer">
+    <a href="about.html">회사 소개</a>
+  </footer>
 
   <script src="js/store.js"></script>
   <script src="js/app.js"></script>

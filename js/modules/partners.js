@@ -4,7 +4,7 @@
 // REQ-001: 거래처 코드 앞글자와 구분이 맞아야 합니다 (C 고객 · S 공급).
 const PARTNER_PREFIX = { 고객: 'C', 공급: 'S' };
 
-App.register('#/partners', createListScreen({
+App.register('#/master/partners', createListScreen({
   title: '거래처',
   collection: 'partners',
   kinds: Object.keys(PARTNER_PREFIX),
