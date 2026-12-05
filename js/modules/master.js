@@ -1,10 +1,10 @@
 // 기준정보 모듈 (T-04) — SCR-02 품목 · SCR-03 거래처 — REQ-001
 // 목록 · 구분 거르기 · 찾기 · 등록 · 수정 · 삭제(확인창) · 표 아래 합계 행
 // 칸은 설계서 1.2 데이터 사전 그대로이고, 화면에는 한글 표시 이름을 씁니다.
-// 데이터는 store 함수로만 읽고 씁니다. 엑셀용 CSV 받기(REQ-018)는 csv.js 를 씁니다.
+// 데이터는 store 함수로만 읽고 씁니다. 엑셀용 CSV 받기(REQ-018)는 js/csv.js 를 씁니다.
 
 // REQ-001: 코드 앞글자와 구분이 맞아야 합니다 (데이터 사전 1.2).
-const ITEM_PREFIX = { 완제품: 'FG', 반제품: 'WP', 원자재: 'RM', 부자재: 'SM' };
+const ITEM_PREFIX = { 완제품: 'FG', 반제품: 'SF', 원자재: 'RM', 부자재: 'SM' };
 const PARTNER_PREFIX = { 고객: 'C', 공급: 'S' };
 
 const Master = (() => {
@@ -258,7 +258,7 @@ const Master = (() => {
           textContent: '엑셀용 CSV 받기',
           onclick: () => {
             const headers = columns.map((f) => f.key);
-            CsvExport.download(config.collection, headers, filterRows(all));
+            Csv.download(config.collection, headers, filterRows(all));
           },
         }),
         editable ? el('button', {
@@ -301,29 +301,34 @@ const Master = (() => {
   return { createScreen };
 })();
 
-// SCR-02 품목 — 데이터 사전 1.2 items (6칸) — REQ-001
+// 데이터 사전 1.2 items (6칸) · partners (3칸) — REQ-001
+// CSV 가져오기(SCR-05, js/modules/data.js)도 같은 칸 목록으로 점검합니다.
+const ITEM_FIELDS = [
+  { key: 'id', label: '품목 코드', type: 'text', placeholder: 'FG-001' },
+  { key: 'name', label: '품목명', type: 'text', placeholder: '모터 브래킷' },
+  { key: 'kind', label: '구분', type: 'select', options: Object.keys(ITEM_PREFIX) },
+  { key: 'unit', label: '단위', type: 'text', placeholder: '개, kg, L' },
+  { key: 'price', label: '기준 단가', type: 'int', placeholder: '1200' },
+  { key: 'safetyStock', label: '안전재고', type: 'number', placeholder: '400' },
+];
+const PARTNER_FIELDS = [
+  { key: 'id', label: '거래처 코드', type: 'text', placeholder: 'C-001' },
+  { key: 'name', label: '거래처명', type: 'text', placeholder: '고객사01' },
+  { key: 'kind', label: '구분', type: 'select', options: Object.keys(PARTNER_PREFIX) },
+];
+
+// SCR-02 품목 — REQ-001
 App.register('#/master/items', Master.createScreen({
   title: '품목',
   collection: 'items',
   prefix: ITEM_PREFIX,
-  fields: [
-    { key: 'id', label: '품목 코드', type: 'text', placeholder: 'FG-001' },
-    { key: 'name', label: '품목명', type: 'text', placeholder: '모터 브래킷' },
-    { key: 'kind', label: '구분', type: 'select', options: Object.keys(ITEM_PREFIX) },
-    { key: 'unit', label: '단위', type: 'text', placeholder: '개, kg, L' },
-    { key: 'price', label: '기준 단가', type: 'int', placeholder: '1200' },
-    { key: 'safetyStock', label: '안전재고', type: 'number', placeholder: '400' },
-  ],
+  fields: ITEM_FIELDS,
 }));
 
-// SCR-03 거래처 — 데이터 사전 1.2 partners (3칸) — REQ-001
+// SCR-03 거래처 — REQ-001
 App.register('#/master/partners', Master.createScreen({
   title: '거래처',
   collection: 'partners',
   prefix: PARTNER_PREFIX,
-  fields: [
-    { key: 'id', label: '거래처 코드', type: 'text', placeholder: 'C-001' },
-    { key: 'name', label: '거래처명', type: 'text', placeholder: '고객사01' },
-    { key: 'kind', label: '구분', type: 'select', options: Object.keys(PARTNER_PREFIX) },
-  ],
+  fields: PARTNER_FIELDS,
 }));
