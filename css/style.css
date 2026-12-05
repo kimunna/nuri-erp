@@ -1,0 +1,250 @@
+/* 누리정밀 ERP 공통 스타일 — 휴대폰 화면 원칙은 설계서 2.4 (REQ-015) */
+
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --text: #1d2433;
+  --muted: #5b6575;
+  --line: #dfe4eb;
+  --accent: #2f5d8a;
+  --accent-text: #ffffff;
+  --accent-soft: #e8f0f8;
+  --notice-bg: #fff7e6;
+  --notice-text: #6b4a00;
+  --error: #b42318;
+  --ok: #1d7a46;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181e;
+    --surface: #1c222a;
+    --text: #e6e9ee;
+    --muted: #a3acb9;
+    --line: #2c343f;
+    --accent: #7fb0e0;
+    --accent-text: #10161d;
+    --accent-soft: #22303f;
+    --notice-bg: #2a2416;
+    --notice-text: #f0d9a8;
+    --error: #ff8a80;
+    --ok: #7fd6a2;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ── 상단 막대 ── */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.logo { margin: 0; font-weight: 700; font-size: 1.1rem; }
+.role-slot { margin-left: auto; }
+.menu-toggle {
+  display: none;
+  min-width: 44px; min-height: 44px;
+  font-size: 1.3rem;
+  background: none;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.notice {
+  margin: 0;
+  padding: 6px 16px;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: .85rem;
+}
+
+/* ── 메뉴 + 본문 ── */
+.layout { display: flex; align-items: flex-start; }
+
+.side-menu {
+  flex: 0 0 200px;
+  min-height: calc(100vh - 90px);
+  padding: 12px 8px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+.menu-group { margin-bottom: 8px; }
+.menu-group-name {
+  margin: 8px 8px 4px;
+  font-size: .8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.menu-link {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+.menu-link:hover { background: var(--accent-soft); }
+.menu-link[aria-current="page"] {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  padding: 20px 24px 40px;
+}
+.content:focus { outline: none; }
+.content h1 { margin: 0 0 16px; font-size: 1.4rem; }
+
+/* ── 도구줄 · 버튼 · 입력 ── */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.toolbar .spacer { flex: 1; }
+
+button, .btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+input, select {
+  min-height: 40px;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  max-width: 100%;
+}
+
+.count { color: var(--muted); font-size: .9rem; margin: 0 0 8px; }
+.message { margin: 8px 0; font-weight: 700; }
+.message.error { color: var(--error); }
+.message.ok { color: var(--ok); }
+
+/* ── 등록·수정 칸 ── */
+.form-panel {
+  margin: 0 0 16px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.form-panel h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+.form-actions { display: flex; gap: 8px; margin-top: 14px; }
+
+/* ── 목록 표 ── */
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+table { width: 100%; border-collapse: collapse; }
+th, td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+th { font-size: .85rem; color: var(--muted); background: var(--accent-soft); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:last-child td { border-bottom: 0; }
+.empty { padding: 24px; text-align: center; color: var(--muted); }
+
+.placeholder {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+}
+
+/* ── 좁은 화면: 메뉴 접기 · 표 → 카드 (REQ-015) ── */
+@media (max-width: 767px) {
+  .menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  .layout { display: block; }
+  .side-menu {
+    display: none;
+    min-height: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .side-menu.open { display: block; }
+  .content { padding: 16px; }
+  .toolbar > * { flex: 1 1 auto; }
+  .toolbar .spacer { display: none; }
+
+  .table-wrap { background: none; border: 0; }
+  table, thead, tbody, tr, th, td { display: block; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  tbody tr {
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  td.num { text-align: right; }
+  tbody tr td:last-child { border-bottom: 0; }
+  td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: .85rem;
+    text-align: left;
+  }
+}
