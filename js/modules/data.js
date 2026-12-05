@@ -4,14 +4,7 @@
 // 저장 전 점검: 머리글 · 필수 칸 빈칸 · 값 형식 · 코드 중복 → 문제가 하나라도 있으면 아무것도 저장하지 않음
 // CSV 읽기는 js/csv.js, 저장은 store.importAll (한 번에 넣고, 같은 코드는 새 내용으로 고침)
 
-// BOM 칸 — 데이터 사전 1.2 boms (4칸) — REQ-007
-// T-06 BOM 화면도 이 칸 목록을 씁니다.
-const BOM_FIELDS = [
-  { key: 'id', label: 'BOM 번호', type: 'text' },
-  { key: 'productId', label: '완제품', type: 'text' },
-  { key: 'materialId', label: '재료', type: 'text' },
-  { key: 'qty', label: '1개당 수량', type: 'number' },
-];
+// 칸 목록 ITEM_FIELDS · PARTNER_FIELDS · BOM_FIELDS 는 js/modules/master.js 에 있습니다.
 
 const DataImport = (() => {
   // 공통 칸 등록일 — 있으면 받고, 없으면 store 가 오늘 날짜를 넣습니다.
