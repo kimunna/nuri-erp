@@ -13,6 +13,7 @@
 - `css/` — 스타일 (`style.css`)
 - `js/store.js` — 저장 창구 (데이터 읽기·쓰기 전담)
 - `js/app.js` — 메뉴, 라우팅, 역할 바꾸기
+- `js/csv.js` — CSV 읽기·쓰기 도구 (화면 없음)
 - `js/modules/` — 화면별 코드
 - `data/` — 초기 데이터 CSV
 

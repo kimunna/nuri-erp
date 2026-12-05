@@ -291,6 +291,13 @@ tfoot tr.total td {
   color: var(--muted);
 }
 
+/* SCR-05 CSV 가져오기 (T-05 · REQ-001) */
+.content > h2 { margin: 24px 0 8px; font-size: 1.1rem; }
+.data-table tr.total td { font-weight: 700; border-top: 2px solid var(--line); background: var(--accent-soft); }
+.rules { margin: 0 0 12px; }
+.rules summary { cursor: pointer; color: var(--accent); font-weight: 700; padding: 6px 0; }
+.rules .count { margin-top: 4px; }
+
 /* ── 좁은 화면: 메뉴 접기 · 표 → 카드 (REQ-015) ── */
 @media (max-width: 767px) {
   .menu-toggle { display: inline-flex; }
@@ -351,6 +358,11 @@ tfoot tr.total td {
     border-radius: 12px;
   }
   tfoot tr.total td { display: block; padding: 0; border: 0; }
+
+  /* SCR-05: 합계 행 카드 */
+  .data-table tr.total { background: var(--accent-soft); border: 2px solid var(--accent); }
+  .data-table tr.total td { border-top: 0; background: none; }
+  .data-table td:empty { display: none; }
   td::before {
     content: attr(data-label);
     color: var(--muted);

@@ -13,7 +13,7 @@ const store = (() => {
   const COLLECTIONS = {
     items: null,
     partners: null,
-    boms: { prefix: 'BM', digits: 4 },
+    boms: { prefix: 'B', digits: 3 }, // T-05: 샘플 data/bom.csv 번호(B-001)에 맞춤
     orders: { prefix: 'SO', digits: 4 },
     shipments: { prefix: 'SH', digits: 4 },
     purchases: { prefix: 'PO', digits: 4 },
