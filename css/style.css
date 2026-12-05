@@ -78,6 +78,16 @@ body {
 }
 .role-slot { margin-left: auto; }
 
+/* REQ-012: 상단 [역할 ▼] (SCR-19) */
+.role-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .9rem;
+  color: var(--muted);
+}
+.role-label select { color: var(--text); font-weight: 700; }
+
 /* REQ-015: 메뉴 버튼은 넓은 화면에서 숨김 */
 .menu-toggle {
   display: none;
@@ -121,6 +131,17 @@ body {
   font-size: .8rem;
   font-weight: 700;
   color: var(--muted);
+}
+/* REQ-012: △ 메뉴의 "보기" 표시 */
+.view-badge {
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: .72rem;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--bg);
 }
 .menu-link {
   display: block;
@@ -240,6 +261,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 tbody tr:last-child td { border-bottom: 0; }
 .empty { padding: 24px; text-align: center; color: var(--muted); }
 
+/* SCR-19 역할별 메뉴 표 (REQ-012) */
+.role-table tr.current td { background: var(--accent-soft); font-weight: 700; }
+.role-table tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
+.note { margin-top: 10px; }
+
 /* ── 좁은 화면: 메뉴 접기 · 표 → 카드 (REQ-015) ── */
 @media (max-width: 767px) {
   .menu-toggle { display: inline-flex; }
@@ -251,6 +277,17 @@ tbody tr:last-child td { border-bottom: 0; }
   }
   .side-menu.open { display: block; }
   .content { padding: 16px; }
+
+  /* 좁은 화면: [역할 ▼] 앞 글자는 화면 읽기 프로그램만 읽음 */
+  .topbar { gap: 8px; }
+  .role-label-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 
   .toolbar > * { flex: 1 1 auto; }
   .toolbar .spacer { display: none; }
@@ -274,6 +311,8 @@ tbody tr:last-child td { border-bottom: 0; }
   }
   td.num { text-align: right; }
   tbody tr td:last-child { border-bottom: 0; }
+  .role-table tr.total { border: 2px solid var(--accent); }
+  .role-table tr.total td { border-top: 0; }
   td::before {
     content: attr(data-label);
     color: var(--muted);

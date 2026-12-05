@@ -122,12 +122,12 @@ function createListScreen(config) {
     return form;
   }
 
-  function buildTable(rows, rerender) {
+  function buildTable(rows, rerender, editable) {
     const head = el('tr', {}, config.fields.map((f) => el('th', {
       scope: 'col',
       className: f.type === 'int' || f.type === 'number' ? 'num' : '',
       textContent: f.label,
-    })).concat(el('th', { scope: 'col', textContent: '' })));
+    })).concat(editable ? el('th', { scope: 'col', textContent: '' }) : []));
 
     const body = rows.map((r) => el('tr', {}, config.fields.map((f) => {
       const td = el('td', {
@@ -136,11 +136,11 @@ function createListScreen(config) {
       });
       td.dataset.label = f.label;
       return td;
-    }).concat(el('td', {}, el('button', {
+    }).concat(editable ? el('td', {}, el('button', {
       type: 'button',
       textContent: '수정',
       onclick: () => { state.editing = Object.assign({}, r); state.message = null; rerender(); },
-    })))));
+    })) : [])));
 
     if (!rows.length) {
       return el('div', { className: 'table-wrap' }, el('p', { className: 'empty', textContent: '보여 줄 ' + josa(config.title, '이', '가') + ' 없어요.' }));
@@ -150,6 +150,9 @@ function createListScreen(config) {
 
   async function render(content) {
     const rerender = () => render(content);
+    // REQ-012: △(보기) 역할은 조회만 — 등록·수정 버튼을 그리지 않습니다.
+    const editable = App.canEdit();
+    if (!editable) state.editing = null;
     const all = await store.list(config.collection);
     const rows = filterRows(all);
 
@@ -181,12 +184,12 @@ function createListScreen(config) {
           CsvExport.download(config.collection, headers, filterRows(all));
         },
       }),
-      el('button', {
+      editable ? el('button', {
         type: 'button',
         className: 'primary',
         textContent: '새로 등록',
         onclick: () => { state.editing = {}; state.message = null; rerender(); },
-      }),
+      }) : null,
     ]);
 
     const count = el('p', { className: 'count' });
@@ -196,7 +199,7 @@ function createListScreen(config) {
     function updateList() {
       const visible = filterRows(all);
       count.textContent = '전체 ' + all.length + '건 중 ' + visible.length + '건';
-      listBox.replaceChildren(buildTable(visible, rerender));
+      listBox.replaceChildren(buildTable(visible, rerender, editable));
     }
 
     const parts = [
@@ -210,7 +213,7 @@ function createListScreen(config) {
     content.replaceChildren(...parts.filter(Boolean));
     state.message = null; // 알림은 한 번만 보여 줍니다.
     count.textContent = '전체 ' + all.length + '건 중 ' + rows.length + '건';
-    listBox.replaceChildren(buildTable(rows, rerender));
+    listBox.replaceChildren(buildTable(rows, rerender, editable));
   }
 
   return { render };
