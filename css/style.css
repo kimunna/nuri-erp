@@ -1,5 +1,7 @@
-/* 누리정밀 ERP 공통 스타일 — 휴대폰 화면 원칙은 설계서 2.4 (REQ-015) */
+/* 누리정밀 ERP 공통 스타일 (T-01)
+   화면 틀 · 메뉴 · 공용 부품 · 휴대폰 화면 원칙(설계서 2.4) — REQ-015 */
 
+/* ── 색 ── */
 :root {
   --bg: #f4f6f9;
   --surface: #ffffff;
@@ -32,11 +34,15 @@
   }
 }
 
+/* ── 기본 ── */
 * { box-sizing: border-box; }
 
 html, body { margin: 0; }
 
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   background: var(--bg);
   color: var(--text);
   font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
@@ -48,7 +54,8 @@ body {
 
 .sr-only {
   position: absolute;
-  width: 1px; height: 1px;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -63,11 +70,22 @@ body {
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
-.logo { margin: 0; font-weight: 700; font-size: 1.1rem; }
+.logo {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--text);
+  text-decoration: none;
+}
 .role-slot { margin-left: auto; }
+
+/* REQ-015: 메뉴 버튼은 넓은 화면에서 숨김 */
 .menu-toggle {
   display: none;
-  min-width: 44px; min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
   font-size: 1.3rem;
   background: none;
   color: var(--text);
@@ -75,6 +93,7 @@ body {
   border-radius: 8px;
   cursor: pointer;
 }
+
 .notice {
   margin: 0;
   padding: 6px 16px;
@@ -84,11 +103,14 @@ body {
 }
 
 /* ── 메뉴 + 본문 ── */
-.layout { display: flex; align-items: flex-start; }
+.layout {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+}
 
 .side-menu {
   flex: 0 0 200px;
-  min-height: calc(100vh - 90px);
   padding: 12px 8px;
   background: var(--surface);
   border-right: 1px solid var(--line);
@@ -122,7 +144,26 @@ body {
 .content:focus { outline: none; }
 .content h1 { margin: 0 0 16px; font-size: 1.4rem; }
 
-/* ── 도구줄 · 버튼 · 입력 ── */
+.placeholder {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+}
+
+/* ── 화면 아래 ── */
+.site-footer {
+  padding: 14px 16px;
+  text-align: center;
+  font-size: .85rem;
+  color: var(--muted);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.site-footer a { color: var(--accent); }
+
+/* ── 도구줄 · 버튼 · 입력 (화면 공용) ── */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -150,16 +191,16 @@ button.primary {
 }
 input, select {
   min-height: 40px;
+  max-width: 100%;
   padding: 8px 10px;
   font: inherit;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
-  max-width: 100%;
 }
 
-.count { color: var(--muted); font-size: .9rem; margin: 0 0 8px; }
+.count { margin: 0 0 8px; color: var(--muted); font-size: .9rem; }
 .message { margin: 8px 0; font-weight: 700; }
 .message.error { color: var(--error); }
 .message.ok { color: var(--ok); }
@@ -199,26 +240,18 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 tbody tr:last-child td { border-bottom: 0; }
 .empty { padding: 24px; text-align: center; color: var(--muted); }
 
-.placeholder {
-  padding: 24px;
-  background: var(--surface);
-  border: 1px dashed var(--line);
-  border-radius: 12px;
-  color: var(--muted);
-}
-
 /* ── 좁은 화면: 메뉴 접기 · 표 → 카드 (REQ-015) ── */
 @media (max-width: 767px) {
-  .menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  .menu-toggle { display: inline-flex; }
   .layout { display: block; }
   .side-menu {
     display: none;
-    min-height: 0;
     border-right: 0;
     border-bottom: 1px solid var(--line);
   }
   .side-menu.open { display: block; }
   .content { padding: 16px; }
+
   .toolbar > * { flex: 1 1 auto; }
   .toolbar .spacer { display: none; }
 

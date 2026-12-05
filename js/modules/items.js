@@ -4,7 +4,7 @@
 // REQ-001: 품목 코드 앞글자와 구분이 맞아야 합니다.
 const ITEM_PREFIX = { 완제품: 'FG', 반제품: 'WP', 원자재: 'RM', 부자재: 'SM' };
 
-App.register('#/items', createListScreen({
+App.register('#/master/items', createListScreen({
   title: '품목',
   collection: 'items',
   kinds: Object.keys(ITEM_PREFIX),
