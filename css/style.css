@@ -351,6 +351,15 @@ td.muted { color: var(--muted); }
 .avail-result { margin: 8px 0 0; font-weight: 700; }
 .avail-result.need { color: var(--error); }
 .avail-result.ok { color: var(--ok); }
+/* SCR-08 출하 처리 (T-09 · REQ-004): 줄마다 출하 수량 + [출하], 결과 검산 문장 */
+/* 번호 · 숫자 · 날짜는 줄바꿈하지 않게 (칸이 하나 더 있어서 좁아짐) */
+.ship-list th, .ship-list td.num, .ship-list td:first-child, .ship-list td:nth-child(8) { white-space: nowrap; }
+.ship-action { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.ship-action input { width: 6.5em; min-width: 0; text-align: right; }
+.ship-action button { white-space: nowrap; }
+.ship-result { padding: 10px 12px; border-radius: 10px; border: 1px solid currentColor; background: var(--surface); }
+.ship-result p { margin: 0; font-variant-numeric: tabular-nums; }
+.ship-result p + p { margin-top: 2px; }
 @media (min-width: 768px) {
   .order-form { grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); column-gap: 20px; }
   .order-form > :not(.avail-box) { grid-column: 1; }

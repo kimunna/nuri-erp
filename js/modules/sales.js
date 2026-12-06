@@ -1,7 +1,9 @@
-// 영업 모듈 (T-07) — SCR-06 수주 목록 (REQ-002) · SCR-07 수주 등록 (REQ-002, 003)
-// 수주 목록: 납기 빠른 순 · 상태 거르기 · 출하 · 남은 수량 · 금액 · 합계 금액
+// 영업 모듈 (T-07 · T-09) — SCR-06 수주 목록 (REQ-002) · SCR-07 수주 등록 (REQ-002, 003) · SCR-08 출하 처리 (REQ-004)
+// 수주 목록: 납기 빠른 순 · 상태 거르기 · 출하 · 남은 수량 · 금액 · 합계 금액 · [+ 수주 등록] [출하 처리] 바로가기
 // 수주 등록: 고객(고객사만) · 품목(완제품만) · 수량 · 단가(품목 기준 단가) · 납기
 //            품목 · 수량을 바꿀 때마다 출하 가능 수량과 금액을 바로 보여 주고, 모자라면 "생산 필요"
+// 출하 처리: 출하가 남은 수주(납기순)마다 출하 수량 + [출하]
+//            [출하] 한 번에 출하 저장 → 입출고 내역 − 수량 → 다 나가면 수주 "출하완료" (설계서 1.3)
 // 재고 · 출하 가능 계산은 js/modules/inventory.js 의 Inventory 창구를 그대로 씁니다.
 // 수주 번호(SO-올해-0001)는 store.save 가 매깁니다 (js/store.js 번호 규칙).
 
@@ -20,8 +22,10 @@ const ORDER_FIELDS = [
 const Sales = (() => {
   const LIST_PATH = '#/sales/orders';
   const NEW_PATH = '#/sales/orders/new';
+  const SHIP_PATH = '#/sales/shipments';
 
   const state = { status: '', flash: null };
+  const shipState = { flash: null }; // 출하 뒤 다시 그린 화면에 보여 줄 검산 문장
   let drawn = 0; // 늦게 끝난 예전 그리기가 새 화면을 덮지 않게
 
   function fmt(n) {
@@ -47,6 +51,17 @@ const Sales = (() => {
     return map[id] ? id + ' ' + map[id].name : (id || '');
   }
 
+  // 날짜는 문자열 YYYY-MM-DD (브라우저 현지 날짜)
+  function today() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  // REQ-002: 납기 빠른 순 → 같은 납기는 수주 번호순 (수주 목록 · 출하 처리 같이 씀)
+  function byDue(a, b) {
+    return String(a.dueDate || '').localeCompare(String(b.dueDate || '')) || String(a.id).localeCompare(String(b.id));
+  }
+
   // ── SCR-06 수주 목록 (REQ-002) ──
 
   async function renderList(content) {
@@ -58,13 +73,11 @@ const Sales = (() => {
 
     const partnerMap = byId(partners);
     const itemMap = byId(items);
-    // 출하 수량은 저장하지 않고 출하(shipments) 합계로 계산 (출하 처리 T-09 전에는 0)
-    const shipped = {};
-    for (const s of shipments) shipped[s.orderId] = (shipped[s.orderId] || 0) + (Number(s.qty) || 0);
+    // 출하 수량은 저장하지 않고 출하(shipments) 합계로 계산 (REQ-004, T-09)
+    const shipped = Inventory.shippedByOrder(shipments);
 
     // REQ-002: 납기 빠른 순 → 같은 납기는 수주 번호순
-    const sorted = orders.slice().sort((a, b) =>
-      String(a.dueDate || '').localeCompare(String(b.dueDate || '')) || String(a.id).localeCompare(String(b.id)));
+    const sorted = orders.slice().sort(byDue);
 
     const editable = App.canEdit(LIST_PATH);
 
@@ -79,7 +92,9 @@ const Sales = (() => {
       statusSelect,
       el('span', { className: 'spacer' }),
       // REQ-012: 보기 전용 역할은 등록 버튼 없음
-      editable ? el('a', { className: 'btn primary', href: NEW_PATH, textContent: '수주 등록' }) : null,
+      editable ? el('a', { className: 'btn primary', href: NEW_PATH, textContent: '+ 수주 등록' }) : null,
+      // REQ-004: 출하 처리 바로가기
+      App.canSee(SHIP_PATH) ? el('a', { className: 'btn', href: SHIP_PATH, textContent: '출하 처리' }) : null,
     ]);
 
     let message = null;
@@ -105,7 +120,7 @@ const Sales = (() => {
         total += amount;
         return {
           cells: [o.id, nameOf(partnerMap, o.partnerId), nameOf(itemMap, o.itemId),
-            fmt(o.qty), fmt(out), fmt((Number(o.qty) || 0) - out),
+            fmt(o.qty), fmt(out), fmt(Inventory.round6((Number(o.qty) || 0) - out)),
             won(o.unitPrice), won(amount), o.dueDate, o.status],
         };
       });
@@ -282,10 +297,177 @@ const Sales = (() => {
     content.replaceChildren(el('h1', { textContent: '수주 등록' }), intro, form);
   }
 
-  return { renderList, renderNew, amountOf };
+  // ── SCR-08 출하 처리 (REQ-004) ──
+
+  // REQ-004: [출하] 한 번에 — 출하 저장 → 입출고 내역 − 수량(사유 출하, 근거 번호 = 출하 번호)
+  //          → 다 나가면 수주 "출하완료" (설계서 1.3). 매출 자동 기록은 T-17 (REQ-010).
+  // → { ok: true, lines: [검산 문장] } 또는 { ok: false, text: 안내 }. 점검에 걸리면 아무것도 저장하지 않아요.
+  async function ship(orderId, qtyText) {
+    const round6 = Inventory.round6;
+    const qty = round6(Number(qtyText));
+    const order = await store.get('orders', orderId);
+    if (!order) return { ok: false, text: orderId + ' 수주를 찾지 못했어요. 화면을 새로고침해 주세요.' };
+    if (String(qtyText).trim() === '' || !Number.isFinite(qty) || qty <= 0) {
+      return { ok: false, text: order.id + ': 출하 수량은 0보다 큰 숫자여야 해요.' };
+    }
+    if (order.status === '출하완료') return { ok: false, text: order.id + ' 은(는) 이미 출하완료예요.' };
+
+    // 저장 직전에 최신 숫자로 다시 점검 (다른 줄에서 먼저 출하했을 수 있어요)
+    const [shipments, stockRaw, item] = await Promise.all([
+      store.list('shipments'), store.stockOf(order.itemId), store.get('items', order.itemId),
+    ]);
+    const shippedBefore = Inventory.shippedByOrder(shipments)[order.id] || 0;
+    const remain = round6((Number(order.qty) || 0) - shippedBefore);
+    const stock = round6(stockRaw);
+    const unit = item && item.unit ? ' ' + item.unit : '';
+    if (qty > remain) {
+      return { ok: false, text: order.id + ': 남은 수량 ' + fmt(remain) + unit + '보다 많이 출하할 수 없어요. (입력 ' + fmt(qty) + ')' };
+    }
+    if (qty > stock) {
+      return { ok: false, text: order.id + ': 재고가 모자라요. ' + order.itemId + ' 현재 재고 ' + fmt(stock) + unit + ' < 출하 ' + fmt(qty) + unit + '. 생산이나 입고를 먼저 해 주세요.' };
+    }
+
+    const date = today();
+    const sh = await store.save('shipments', {
+      orderId: order.id, itemId: order.itemId, qty, amount: amountOf(qty, order.unitPrice), shipDate: date,
+    });
+    const remainAfter = round6(remain - qty);
+    let mv = null;
+    try {
+      mv = await store.save('stockMoves', { itemId: order.itemId, qty: -qty, kind: '출하', refId: sh.id, moveDate: date });
+      if (remainAfter <= 0) await store.save('orders', Object.assign({}, order, { status: '출하완료' }));
+    } catch (err) {
+      // 중간에 실패하면 앞에서 저장한 것을 되돌려 반쪽 출하가 남지 않게
+      if (mv) await store.remove('stockMoves', mv.id);
+      await store.remove('shipments', sh.id);
+      throw err;
+    }
+
+    // 검산: 저장 뒤 재고를 다시 계산해서 문장으로 보여 줌 (REQ-004 수용 기준: 출하한 만큼 정확히 줄어듦)
+    const after = round6(await store.stockOf(order.itemId));
+    const lines = [
+      sh.id + ' 출하했어요. ' + (item ? order.itemId + ' ' + item.name : order.itemId) + ' ' + fmt(qty) + unit + ' (' + won(sh.amount) + ')',
+      '재고 ' + fmt(stock) + ' − ' + fmt(qty) + ' = ' + fmt(after) + unit,
+      order.id + ' 남은 수량 ' + fmt(remain) + ' − ' + fmt(qty) + ' = ' + fmt(remainAfter) + unit
+        + (remainAfter <= 0 ? ' → 출하완료' : ''),
+    ];
+    if (after !== round6(stock - qty)) lines.push('⚠ 검산이 맞지 않아요. 입출고 내역을 확인해 주세요.');
+    return { ok: true, lines };
+  }
+
+  async function renderShip(content) {
+    const ticket = ++drawn;
+    const [orders, partners, items, shipments, status] = await Promise.all([
+      store.list('orders'), store.list('partners'), store.list('items'), store.list('shipments'), Inventory.statusAll(),
+    ]);
+    if (ticket !== drawn || location.hash !== SHIP_PATH) return;
+
+    const partnerMap = byId(partners);
+    const itemMap = byId(items);
+    const shipped = Inventory.shippedByOrder(shipments);
+    const stockMap = {};
+    for (const s of status) stockMap[s.item.id] = s.stock;
+    const editable = App.canEdit(SHIP_PATH);
+
+    // 출하가 남은 수주: 출하완료가 아니고 남은 수량 > 0, 납기순
+    const open = orders
+      .map((o) => ({ o, out: shipped[o.id] || 0, remain: Inventory.round6((Number(o.qty) || 0) - (shipped[o.id] || 0)) }))
+      .filter((r) => r.o.status !== '출하완료' && r.remain > 0)
+      .sort((a, b) => byDue(a.o, b.o));
+
+    // 결과 안내: 성공은 초록(검산 문장), 실패는 빨강
+    const msg = el('div', { className: 'message ship-result', hidden: true });
+    function showMessage(ok, lines) {
+      msg.className = 'message ship-result ' + (ok ? 'ok' : 'error');
+      msg.setAttribute('role', ok ? 'status' : 'alert');
+      msg.replaceChildren(...lines.map((t) => el('p', { textContent: t })));
+      msg.hidden = false;
+    }
+    if (shipState.flash) {
+      showMessage(true, shipState.flash);
+      shipState.flash = null;
+    }
+
+    const buttons = [];
+    async function onShip(o, input) {
+      buttons.forEach((b) => { b.disabled = true; });
+      let result;
+      try {
+        result = await ship(o.id, input.value);
+      } catch (err) {
+        console.error(err);
+        result = { ok: false, text: err.message || '출하하지 못했어요.' };
+      }
+      if (result.ok) {
+        shipState.flash = result.lines;
+        await renderShip(content);
+        return;
+      }
+      showMessage(false, [result.text]);
+      buttons.forEach((b) => { b.disabled = false; });
+      msg.scrollIntoView({ block: 'nearest' });
+      input.focus();
+    }
+
+    const heads = [
+      { label: '수주번호' }, { label: '고객사' }, { label: '품목' },
+      { label: '수량', num: true }, { label: '출하', num: true }, { label: '남은 수량', num: true },
+      { label: '현재 재고', num: true }, { label: '납기' },
+    ];
+    if (editable) heads.push({ label: '출하 수량' });
+
+    let remainSum = 0;
+    const rows = open.map(({ o, out, remain }) => {
+      remainSum = Inventory.round6(remainSum + remain);
+      const stock = stockMap[o.itemId] || 0;
+      const stockCell = el('span', {
+        className: stock < remain ? 'minus' : '',
+        textContent: Inventory.fmt(stock) + (stock < remain ? ' (모자람)' : ''),
+      });
+      const cells = [o.id, nameOf(partnerMap, o.partnerId), nameOf(itemMap, o.itemId),
+        fmt(o.qty), fmt(out), fmt(remain), stockCell, o.dueDate];
+      if (editable) {
+        // 기본값 = 남은 수량과 재고 중 작은 쪽
+        const input = el('input', {
+          type: 'number', min: '0', step: 'any', inputMode: 'decimal',
+          value: String(Inventory.round6(Math.max(Math.min(remain, stock), 0))),
+        });
+        input.setAttribute('aria-label', o.id + ' 출하 수량');
+        input.addEventListener('input', () => { msg.hidden = true; });
+        const btn = el('button', { type: 'button', className: 'primary', textContent: '출하' });
+        btn.setAttribute('aria-label', o.id + ' 출하');
+        btn.addEventListener('click', () => onShip(o, input));
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); btn.click(); } });
+        buttons.push(btn);
+        cells.push(el('div', { className: 'ship-action' }, [input, btn]));
+      }
+      return { cells };
+    });
+
+    const total = ['합계', open.length + '건', '', '', '', fmt(remainSum), '', ''];
+    if (editable) total.push('');
+    const table = Inventory.buildTable(heads, rows, total,
+      orders.length ? '출하할 수주가 없어요. 모두 출하완료예요.' : '수주가 없어요. 수주 등록이나 CSV 가져오기로 넣어 주세요.');
+
+    const intro = editable
+      ? '출하가 남은 수주예요 (납기가 빠른 순). 남은 수량과 현재 재고보다 많이는 출하할 수 없어요. 출하하면 재고가 바로 줄어요.'
+      : '출하가 남은 수주예요 (납기가 빠른 순). 이 역할은 보기만 할 수 있어요.';
+
+    content.replaceChildren(
+      el('h1', { textContent: '출하 처리' }),
+      el('p', { className: 'count', textContent: intro }),
+      msg,
+      el('div', { className: 'toolbar' }, [el('a', { className: 'btn', href: LIST_PATH, textContent: '수주 목록으로' })]),
+      el('div', { className: 'ship-list' }, table),
+    );
+  }
+
+  return { renderList, renderNew, renderShip, ship, amountOf };
 })();
 
 // SCR-06 수주 목록 — REQ-002
 App.register('#/sales/orders', { render: (content) => Sales.renderList(content) });
 // SCR-07 수주 등록 — REQ-002, 003
 App.register('#/sales/orders/new', { render: (content) => Sales.renderNew(content) });
+// SCR-08 출하 처리 — REQ-004
+App.register('#/sales/shipments', { render: (content) => Sales.renderShip(content) });
