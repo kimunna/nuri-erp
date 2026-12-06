@@ -5,7 +5,7 @@
 // CSV 읽기는 js/csv.js, 저장은 store.importAll (한 번에 넣고, 같은 코드는 새 내용으로 고침)
 
 // 칸 목록 ITEM_FIELDS · PARTNER_FIELDS · BOM_FIELDS 는 js/modules/master.js,
-// MOVE_FIELDS · ORDER_FIELDS 는 js/modules/inventory.js 에 있습니다 (T-08).
+// MOVE_FIELDS 는 js/modules/inventory.js (T-08), ORDER_FIELDS 는 js/modules/sales.js (T-07) 에 있습니다.
 
 const DataImport = (() => {
   // 공통 칸 등록일 — 있으면 받고, 없으면 store 가 오늘 날짜를 넣습니다.

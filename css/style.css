@@ -215,7 +215,8 @@ button, .btn {
   color: var(--text);
   cursor: pointer;
 }
-button.primary {
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+button.primary, .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
@@ -331,6 +332,30 @@ td.muted { color: var(--muted); }
 .short-mark { color: var(--error); font-weight: 700; white-space: nowrap; }
 .data-table .minus { color: var(--error); }
 .data-table td a { color: var(--accent); font-weight: 700; }
+
+/* SCR-07 수주 등록 (T-07 · REQ-002, 003): 휴대폰은 한 줄씩, PC는 출하 가능 상자를 오른쪽에 */
+.order-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 780px; }
+.order-form > label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; min-width: 0; }
+.order-form .form-actions { margin-top: 4px; }
+.amount-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+.amount-line > span { color: var(--muted); font-size: .9rem; }
+.amount-line .amount { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.avail-box { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--accent-soft); }
+.avail-box h2 { margin: 0 0 8px; font-size: 1rem; }
+.avail-box .count { margin: 0; }
+.avail-line { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+.avail-line strong { white-space: nowrap; }
+.avail-line.avail-total { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 6px; }
+.avail-line.minus strong { color: var(--error); }
+.avail-line.muted { color: var(--muted); font-size: .9rem; }
+.avail-result { margin: 8px 0 0; font-weight: 700; }
+.avail-result.need { color: var(--error); }
+.avail-result.ok { color: var(--ok); }
+@media (min-width: 768px) {
+  .order-form { grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); column-gap: 20px; }
+  .order-form > :not(.avail-box) { grid-column: 1; }
+  .order-form > .avail-box { grid-column: 2; grid-row: 1 / span 6; align-self: start; }
+}
 
 /* ── 좁은 화면: 메뉴 접기 · 표 → 카드 (REQ-015) ── */
 @media (max-width: 767px) {

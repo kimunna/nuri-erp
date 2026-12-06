@@ -10,11 +10,12 @@ const store = (() => {
 
   // 저장 대상 13종과 자동 번호 규칙 (설계서 1.1 · 1.2)
   // items · partners 는 사람이 코드를 직접 넣으므로 자동 번호가 없습니다 (null).
+  // yearly: 해마다 1번부터 새로 매김 (수주 SO-2026-0001, T-07 · REQ-002)
   const COLLECTIONS = {
     items: null,
     partners: null,
     boms: { prefix: 'B', digits: 3 }, // T-05: 샘플 data/bom.csv 번호(B-001)에 맞춤
-    orders: { prefix: 'SO', digits: 4 },
+    orders: { prefix: 'SO', digits: 4, yearly: true },
     shipments: { prefix: 'SH', digits: 4 },
     purchases: { prefix: 'PO', digits: 4 },
     receipts: { prefix: 'RC', digits: 4 },
@@ -61,15 +62,18 @@ const store = (() => {
     return d.getFullYear() + '-' + mm + '-' + dd;
   }
 
-  // 앞글자 + 일련번호 (예: SO-0001). 지금 있는 가장 큰 번호 + 1
+  // 앞글자 + 일련번호 (예: SH-0001). 지금 있는 가장 큰 번호 + 1
+  // yearly 면 앞글자에 올해를 붙여 해마다 새로 (예: SO-2026-0001 → 다음 해 SO-2027-0001)
   function nextId(name, rows) {
     const rule = COLLECTIONS[name];
     if (!rule) throw new Error(name + ' 은(는) 코드를 직접 넣어야 해요.');
-    const head = rule.prefix + '-';
+    const head = rule.prefix + '-' + (rule.yearly ? today().slice(0, 4) + '-' : '');
     let max = 0;
     for (const r of rows) {
       if (typeof r.id === 'string' && r.id.startsWith(head)) {
-        const n = parseInt(r.id.slice(head.length), 10);
+        const rest = r.id.slice(head.length);
+        if (!/^\d+$/.test(rest)) continue; // SO-2026-0001 이 SO- 아래 2026 으로 읽히지 않게
+        const n = parseInt(rest, 10);
         if (n > max) max = n;
       }
     }
