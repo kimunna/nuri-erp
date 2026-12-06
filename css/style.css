@@ -322,6 +322,16 @@ td.muted { color: var(--muted); }
 .rules summary { cursor: pointer; color: var(--accent); font-weight: 700; padding: 6px 0; }
 .rules .count { margin-top: 4px; }
 
+/* SCR-09 재고 현황 · SCR-10 입출고 내역 (T-08 · REQ-003, 004, 005) */
+.stock-alert { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-weight: 700; }
+.stock-alert.warn { color: var(--error); background: var(--notice-bg); border: 1px solid var(--error); }
+.stock-alert.ok { color: var(--ok); background: var(--surface); border: 1px solid var(--line); }
+.check-label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+.data-table tr.short td { background: var(--notice-bg); }
+.short-mark { color: var(--error); font-weight: 700; white-space: nowrap; }
+.data-table .minus { color: var(--error); }
+.data-table td a { color: var(--accent); font-weight: 700; }
+
 /* ── 좁은 화면: 메뉴 접기 · 표 → 카드 (REQ-015) ── */
 @media (max-width: 767px) {
   .menu-toggle { display: inline-flex; }
@@ -391,6 +401,10 @@ td.muted { color: var(--muted); }
   .data-table tr.total { background: var(--accent-soft); border: 2px solid var(--accent); }
   .data-table tr.total td { border-top: 0; background: none; }
   .data-table td:empty { display: none; }
+
+  /* SCR-09: 부족 품목은 카드 전체를 칠함 (REQ-005) */
+  .data-table tr.short { background: var(--notice-bg); border-color: var(--error); }
+  .data-table tr.short td { background: none; }
   td::before {
     content: attr(data-label);
     color: var(--muted);
