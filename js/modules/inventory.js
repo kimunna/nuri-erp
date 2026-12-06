@@ -1,6 +1,6 @@
 // 재고 모듈 (T-08) — SCR-09 재고 현황 (REQ-003, 005) · SCR-10 입출고 내역 (REQ-004)
 // 재고 계산은 이 파일의 Inventory 창구 한 군데에 모읍니다.
-// 영업 화면(수주 등록의 출하 가능 수량, T-10) · 대시보드(재고 경고, T-21)도 Inventory 함수를 불러 씁니다.
+// 영업 화면(수주 등록의 출하 가능 수량, T-07 · T-10) · 대시보드(재고 경고, T-21)도 Inventory 함수를 불러 씁니다.
 // 계산 규칙은 설계서 1.4 "계산 규칙과 검산 예시" 그대로입니다.
 // 데이터는 store 함수로만 읽습니다. 재고는 저장하지 않고 stockMoves 합계로 계산합니다.
 
@@ -16,18 +16,7 @@ const MOVE_FIELDS = [
   { key: 'moveDate', label: '일자', type: 'date' },
 ];
 
-// 데이터 사전 1.2 orders (7칸) — REQ-002. CSV 가져오기(SCR-05)가 씁니다.
-// 수주 화면(T-07)이 아직 없어서 여기 둡니다. T-07 때 영업 모듈로 옮기면 됩니다.
-const ORDER_STATUSES = ['접수', '생산중', '출하완료'];
-const ORDER_FIELDS = [
-  { key: 'id', label: '수주 번호', type: 'text' },
-  { key: 'partnerId', label: '고객', type: 'text' },
-  { key: 'itemId', label: '품목', type: 'text' },
-  { key: 'qty', label: '수량', type: 'number' },
-  { key: 'unitPrice', label: '단가', type: 'int' },
-  { key: 'dueDate', label: '납기', type: 'date' },
-  { key: 'status', label: '상태', type: 'select', options: ORDER_STATUSES },
-];
+// 수주 칸 정의 ORDER_FIELDS 는 js/modules/sales.js 에 있습니다 (T-07).
 
 const Inventory = (() => {
   // REQ-003: 아직 출하 안 된 수주 = 상태가 접수 · 생산중 (출하완료는 빼요)
@@ -81,6 +70,19 @@ const Inventory = (() => {
         short: stock < (Number(item.safetyStock) || 0),
       };
     });
+  }
+
+  // REQ-003: 생산 중 수량 (참고) = 진행 중(대기 · 작업중) 작업지시 수량 − 그 실적 합계 (설계서 1.4)
+  // 수주 등록(SCR-07) 출하 가능 상자의 참고 칸. 작업지시(T-15) 전에는 0 입니다.
+  async function inProductionOf(itemId) {
+    const [workOrders, productions] = await Promise.all([store.list('workOrders'), store.list('productions')]);
+    let sum = 0;
+    for (const wo of workOrders) {
+      if (wo.itemId !== itemId || !['대기', '작업중'].includes(wo.status)) continue;
+      const done = productions.filter((p) => p.workOrderId === wo.id).reduce((s, p) => s + (Number(p.qty) || 0), 0);
+      sum += Math.max((Number(wo.qty) || 0) - done, 0);
+    }
+    return round6(sum);
   }
 
   // REQ-005: 안전재고보다 적은 품목만 (대시보드 재고 경고용)
@@ -298,7 +300,7 @@ const Inventory = (() => {
     );
   }
 
-  return { OPEN_STATUSES, availableOf, statusAll, shortages, renderStatus, renderMoves };
+  return { OPEN_STATUSES, availableOf, inProductionOf, statusAll, shortages, renderStatus, renderMoves, buildTable, fmt };
 })();
 
 // SCR-09 재고 현황 — REQ-003, 005
