@@ -36,29 +36,43 @@ const Inventory = (() => {
     return out;
   }
 
+  // REQ-004: 수주별 출하 수량 합계 → { 수주 번호: 수량 }
+  // 출하 수량은 수주에 저장하지 않고 출하(shipments) 합계로 계산합니다 (나눠 출하 가능, T-09).
+  function shippedByOrder(shipments) {
+    const out = {};
+    for (const s of shipments) out[s.orderId] = round6((out[s.orderId] || 0) + (Number(s.qty) || 0));
+    return out;
+  }
+
   // REQ-003: 품목별 미출하 수주 수량 합계 → { 품목 코드: 수량 }
-  function reservedMap(orders) {
-    return sumBy(orders.filter((o) => OPEN_STATUSES.includes(o.status)), (o) => o.qty);
+  // 미출하 = 접수 · 생산중 수주의 남은 수량 (수량 − 이미 나간 출하). 나눠 출하한 만큼은 재고에서 이미 빠졌어요.
+  function reservedMap(orders, shipments) {
+    const shipped = shippedByOrder(shipments || []);
+    return sumBy(orders.filter((o) => OPEN_STATUSES.includes(o.status)),
+      (o) => Math.max((Number(o.qty) || 0) - (shipped[o.id] || 0), 0));
   }
 
   // ── 계산 창구 (다른 화면도 이 함수를 씁니다) ──
 
   // REQ-003: 품목 하나의 재고 · 미출하 수주 · 출하 가능 수량
-  // 출하 가능 = 현재 재고 − 출하 안 된(접수 · 생산중) 수주 수량 합계 (설계서 1.4)
+  // 출하 가능 = 현재 재고 − 출하 안 된(접수 · 생산중) 수주의 남은 수량 합계 (설계서 1.4)
   async function availableOf(itemId) {
-    const stock = round6(await store.stockOf(itemId));
-    const reserved = reservedMap(await store.list('orders'))[itemId] || 0;
+    const [stockRaw, orders, shipments] = await Promise.all([
+      store.stockOf(itemId), store.list('orders'), store.list('shipments'),
+    ]);
+    const stock = round6(stockRaw);
+    const reserved = reservedMap(orders, shipments)[itemId] || 0;
     return { stock, reserved, available: round6(stock - reserved) };
   }
 
   // REQ-003 · 005: 모든 품목의 재고 현황 (품목 38개마다 따로 읽지 않고 한 번에 묶어 계산)
   // → [{ item, stock, reserved, available, short }]  short = 현재 재고 < 안전재고
   async function statusAll() {
-    const [items, moves, orders] = await Promise.all([
-      store.list('items'), store.list('stockMoves'), store.list('orders'),
+    const [items, moves, orders, shipments] = await Promise.all([
+      store.list('items'), store.list('stockMoves'), store.list('orders'), store.list('shipments'),
     ]);
     const stockMap = sumBy(moves, (m) => m.qty);
-    const reserved = reservedMap(orders);
+    const reserved = reservedMap(orders, shipments);
     return items.map((item) => {
       const stock = stockMap[item.id] || 0;
       const res = reserved[item.id] || 0;
@@ -219,7 +233,7 @@ const Inventory = (() => {
 
     content.replaceChildren(
       el('h1', { textContent: '재고 현황' }),
-      el('p', { className: 'count', textContent: '현재 재고는 입출고 내역 합계예요. 출하 가능 = 현재 재고 − 아직 출하 안 된(접수 · 생산중) 수주 수량.' }),
+      el('p', { className: 'count', textContent: '현재 재고는 입출고 내역 합계예요. 출하 가능 = 현재 재고 − 아직 출하 안 된(접수 · 생산중) 수주의 남은 수량.' }),
       summary,
       el('div', { className: 'toolbar' }, [search, kindSelect, shortLabel]),
       listBox,
@@ -300,7 +314,7 @@ const Inventory = (() => {
     );
   }
 
-  return { OPEN_STATUSES, availableOf, inProductionOf, statusAll, shortages, renderStatus, renderMoves, buildTable, fmt };
+  return { OPEN_STATUSES, shippedByOrder, round6, availableOf, inProductionOf, statusAll, shortages, renderStatus, renderMoves, buildTable, fmt };
 })();
 
 // SCR-09 재고 현황 — REQ-003, 005
