@@ -104,7 +104,8 @@ const Master = (() => {
         input.value = rec[f.key] !== undefined ? String(rec[f.key]) : '';
         // 코드는 수정할 때 바꾸지 않습니다 (다른 데이터가 코드로 이어지기 때문).
         if (f.key === 'id' && !isNew) input.readOnly = true;
-        return el('label', {}, [f.label, input]);
+        // REQ-001 (Issue #31): wide 칸은 넓은 화면에서 2칸 폭으로 그립니다.
+        return el('label', { className: f.wide ? 'field-wide' : '' }, [f.label, input]);
       });
 
       const msg = el('p', { className: 'message error', hidden: true });
@@ -309,7 +310,7 @@ const ITEM_FIELDS = [
   { key: 'name', label: '품목명', type: 'text', placeholder: '모터 브래킷' },
   { key: 'kind', label: '구분', type: 'select', options: Object.keys(ITEM_PREFIX) },
   { key: 'unit', label: '단위', type: 'text', placeholder: '개, kg, L' },
-  { key: 'price', label: '기준 단가', type: 'int', placeholder: '1200' },
+  { key: 'price', label: '기준 단가', type: 'int', placeholder: '1200', wide: true },
   { key: 'safetyStock', label: '안전재고', type: 'number', placeholder: '400' },
 ];
 const PARTNER_FIELDS = [

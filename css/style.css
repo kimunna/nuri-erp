@@ -252,6 +252,10 @@ input, select {
   gap: 12px;
 }
 .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+/* REQ-001 (Issue #31): 품목 기준 단가 입력을 넓게. 휴대폰은 이미 한 줄 전체라 그대로 둡니다. */
+@media (min-width: 768px) {
+  .form-grid .field-wide { grid-column: span 2; }
+}
 .form-actions { display: flex; gap: 8px; margin-top: 14px; }
 
 /* ── 목록 표 ── */
