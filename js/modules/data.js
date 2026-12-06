@@ -1,29 +1,41 @@
-// 데이터관리 모듈 (T-05) — SCR-05 CSV 가져오기 — REQ-001
-// [샘플 데이터 불러오기]: data/items.csv · partners.csv · bom.csv 를 읽어 저장
-// [내 PC에서 CSV 선택]: 파일 이름 앞 단어가 저장 대상 (items · partners · bom)
+// 데이터관리 모듈 (T-05 · T-08) — SCR-05 CSV 가져오기 — REQ-001
+// [샘플 데이터 불러오기]: data/items.csv · partners.csv · bom.csv · stock_moves.csv · sales_orders.csv 를 읽어 저장
+// [내 PC에서 CSV 선택]: 파일 이름 앞 단어가 저장 대상 (items · partners · bom · stock · sales)
 // 저장 전 점검: 머리글 · 필수 칸 빈칸 · 값 형식 · 코드 중복 → 문제가 하나라도 있으면 아무것도 저장하지 않음
 // CSV 읽기는 js/csv.js, 저장은 store.importAll (한 번에 넣고, 같은 코드는 새 내용으로 고침)
 
-// 칸 목록 ITEM_FIELDS · PARTNER_FIELDS · BOM_FIELDS 는 js/modules/master.js 에 있습니다.
+// 칸 목록 ITEM_FIELDS · PARTNER_FIELDS · BOM_FIELDS 는 js/modules/master.js,
+// MOVE_FIELDS · ORDER_FIELDS 는 js/modules/inventory.js 에 있습니다 (T-08).
 
 const DataImport = (() => {
   // 공통 칸 등록일 — 있으면 받고, 없으면 store 가 오늘 날짜를 넣습니다.
   const CREATED = { key: 'createdAt', label: '등록일', type: 'date', optional: true };
 
-  // 가져올 수 있는 저장 대상 3종
-  // expected: 샘플 검산 기준 (REQ-001 수용 기준 품목 38 · 거래처 25, BOM 36)
+  // 가져올 수 있는 저장 대상 5종
+  // expected: 샘플 검산 기준 (REQ-001 수용 기준 품목 38 · 거래처 25, BOM 36, T-08 입출고 내역 38 · 수주 8)
   // codes: 대문자로 맞추는 코드 칸
+  // file: 파일 규칙 표에 보이는 파일 이름
+  // aliases: 이름이 아예 다른 머리글 → 저장 이름 (비교용으로 줄인 글자)
   const TARGETS = {
-    items: { title: '품목', sample: 'data/items.csv', expected: 38, fields: ITEM_FIELDS, prefix: ITEM_PREFIX, codes: ['id'] },
-    partners: { title: '거래처', sample: 'data/partners.csv', expected: 25, fields: PARTNER_FIELDS, prefix: PARTNER_PREFIX, codes: ['id'] },
-    boms: { title: 'BOM', sample: 'data/bom.csv', expected: 36, fields: BOM_FIELDS, prefix: null, codes: ['id', 'productId', 'materialId'] },
+    items: { title: '품목', sample: 'data/items.csv', file: 'items.csv', expected: 38, fields: ITEM_FIELDS, prefix: ITEM_PREFIX, codes: ['id'] },
+    partners: { title: '거래처', sample: 'data/partners.csv', file: 'partners.csv', expected: 25, fields: PARTNER_FIELDS, prefix: PARTNER_PREFIX, codes: ['id'] },
+    boms: { title: 'BOM', sample: 'data/bom.csv', file: 'bom.csv (또는 boms.csv)', expected: 36, fields: BOM_FIELDS, prefix: null, codes: ['id', 'productId', 'materialId'] },
+    // REQ-004 · T-08: 기초재고 등 입출고 내역 (샘플 머리글 reason · date)
+    stockMoves: { title: '입출고 내역', sample: 'data/stock_moves.csv', file: 'stock_moves.csv', expected: 38, fields: MOVE_FIELDS, prefix: null,
+      codes: ['id', 'itemId'], aliases: { reason: 'kind', date: 'movedate' } },
+    // REQ-003 · T-08: 출하 가능 수량 계산에 쓰는 수주
+    orders: { title: '수주', sample: 'data/sales_orders.csv', file: 'sales_orders.csv', expected: 8, fields: ORDER_FIELDS, prefix: null,
+      codes: ['id', 'partnerId', 'itemId'] },
   };
 
-  // 파일 이름 앞 영어 단어 → 저장 대상 (bom.csv · items_2026-12-05.csv 도 받음)
-  const FILE_WORDS = { items: 'items', partners: 'partners', boms: 'boms', bom: 'boms' };
+  // 파일 이름 앞 영어 단어 → 저장 대상 (bom.csv · items_2026-12-05.csv · stock_moves.csv 도 받음)
+  const FILE_WORDS = {
+    items: 'items', partners: 'partners', boms: 'boms', bom: 'boms',
+    stock: 'stockMoves', stockmoves: 'stockMoves', sales: 'orders', orders: 'orders',
+  };
 
   // 머리글 비교: 대소문자 · 밑줄 · 띄어쓰기 무시 (safety_stock = safetyStock)
-  // 이름이 아예 다른 머리글은 여기서 이어 줍니다 (샘플 CSV 의 type · qty_per).
+  // 이름이 아예 다른 머리글은 여기서 이어 줍니다 (샘플 CSV 의 type · qty_per). 저장 대상별 별칭은 TARGETS.aliases.
   const HEADER_ALIASES = { type: 'kind', qtyper: 'qty' };
 
   const state = { busy: false, result: null, drawn: 0 };
@@ -45,7 +57,9 @@ const DataImport = (() => {
   function convert(field, raw) {
     if (field.type === 'int' || field.type === 'number') {
       const n = Number(raw.replace(/,/g, '')); // 엑셀이 붙인 천 단위 쉼표는 뗌
-      if (!Number.isFinite(n) || n < 0) return { error: field.label + ' 값 "' + raw + '"이(가) 0 이상의 숫자가 아니에요.' };
+      // 입출고 증감 수량처럼 signed 칸은 음수(줄어듦)도 받음 (REQ-004)
+      if (field.signed && !Number.isFinite(n)) return { error: field.label + ' 값 "' + raw + '"이(가) 숫자가 아니에요.' };
+      if (!field.signed && (!Number.isFinite(n) || n < 0)) return { error: field.label + ' 값 "' + raw + '"이(가) 0 이상의 숫자가 아니에요.' };
       // 금액은 원 단위 정수
       if (field.type === 'int' && !Number.isInteger(n)) return { error: field.label + ' 값 "' + raw + '"은(는) 정수(원)여야 해요.' };
       return { value: n };
@@ -70,7 +84,7 @@ const DataImport = (() => {
     }
     out.name = targetOf(fileName);
     if (!out.name) {
-      add('', '', '파일 이름으로 저장 대상을 알 수 없어요. items.csv · partners.csv · bom.csv 처럼 이름을 붙여 주세요.');
+      add('', '', '파일 이름으로 저장 대상을 알 수 없어요. items.csv · partners.csv · bom.csv · stock_moves.csv · sales_orders.csv 처럼 이름을 붙여 주세요.');
       return out;
     }
     const t = TARGETS[out.name];
@@ -94,13 +108,14 @@ const DataImport = (() => {
     const columns = t.fields.concat(CREATED);
     const byNorm = {};
     for (const f of columns) byNorm[norm(f.key)] = f;
+    const aliases = Object.assign({}, HEADER_ALIASES, t.aliases);
     const colOf = []; // 머리글 위치 → 칸 정의 (사전에 없는 칸은 null)
     const seen = {};
     head.cells.forEach((h, i) => {
       colOf[i] = null;
       if (!h.trim()) return;
       const n = norm(h);
-      const f = byNorm[HEADER_ALIASES[n] || n];
+      const f = byNorm[aliases[n] || n];
       if (!f) {
         out.skipped.push(h.trim()); // 데이터 사전에 없는 칸 → 저장하지 않고 알려 줌
         return;
@@ -113,7 +128,7 @@ const DataImport = (() => {
       colOf[i] = f;
     });
     for (const f of t.fields) {
-      if (!seen[f.key]) add(head.line, f.label, '머리글에 ' + f.label + '(' + f.key + ') 칸이 없어요.');
+      if (!seen[f.key] && !f.optional) add(head.line, f.label, '머리글에 ' + f.label + '(' + f.key + ') 칸이 없어요.');
     }
     if (out.problems.length) return out; // 머리글이 틀리면 줄 점검은 하지 않음
 
@@ -216,13 +231,13 @@ const DataImport = (() => {
   // 파일 규칙 (머리글 점검 기준)
   function buildRules() {
     const rows = Object.entries(TARGETS).map(([name, t]) => [
-      name === 'boms' ? 'bom.csv (또는 boms.csv)' : name + '.csv',
+      t.file,
       t.title + ' (' + name + ')',
-      t.fields.map((f) => f.key).join(', '),
+      t.fields.map((f) => f.key + (f.optional ? '(선택)' : '')).join(', '),
     ]);
     return el('details', { className: 'rules' }, [
       el('summary', { textContent: '파일 규칙 보기' }),
-      el('p', { className: 'count', textContent: '파일 이름 앞 단어로 저장 대상을 정해요. 머리글은 대소문자 · 밑줄을 가리지 않아요 (safety_stock = safetyStock, type = kind, qty_per = qty). 등록일(createdAt)은 없어도 돼요. 사전에 없는 칸은 저장하지 않아요.' }),
+      el('p', { className: 'count', textContent: '파일 이름 앞 단어로 저장 대상을 정해요. 머리글은 대소문자 · 밑줄을 가리지 않아요 (safety_stock = safetyStock, type = kind, qty_per = qty, 입출고 내역의 reason = kind · date = moveDate). 등록일(createdAt)은 없어도 돼요. 사전에 없는 칸은 저장하지 않아요.' }),
       buildTable([{ label: '파일 이름' }, { label: '저장 대상' }, { label: '꼭 있어야 할 머리글' }], rows,
         ['합계', Object.keys(TARGETS).length + '종', '']),
     ]);
@@ -314,7 +329,7 @@ const DataImport = (() => {
       rerender();
     }
 
-    // [샘플 데이터 불러오기] — data/*.csv 3개
+    // [샘플 데이터 불러오기] — data/*.csv 5개
     const loadSamples = () => start(() => Promise.all(Object.values(TARGETS).map(async (t) => {
       const fileName = t.sample.split('/').pop();
       try {
@@ -361,7 +376,7 @@ const DataImport = (() => {
 
     const parts = [
       el('h1', { textContent: 'CSV 가져오기' }),
-      el('p', { className: 'count', textContent: '품목 · 거래처 · BOM을 한 번에 넣어요. 저장 전에 머리글 · 빈칸 · 코드 중복을 점검하고, 문제가 하나라도 있으면 아무것도 저장하지 않아요.' }),
+      el('p', { className: 'count', textContent: '품목 · 거래처 · BOM · 입출고 내역 · 수주를 한 번에 넣어요. 저장 전에 머리글 · 빈칸 · 코드 중복을 점검하고, 문제가 하나라도 있으면 아무것도 저장하지 않아요.' }),
       toolbar,
       buildRules(),
       message,
