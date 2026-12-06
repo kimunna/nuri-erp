@@ -5,7 +5,7 @@
 // REQ-015: 메뉴 10개와 화면 19개 (SCR-19 는 상단 [역할 ▼] + 설정 화면)
 const MENUS = [
   { key: 'dashboard', name: '현황판', screens: [
-    { scr: 'SCR-01', title: '경영 현황판', path: '#/dashboard', task: 'T-21' },
+    { scr: 'SCR-01', title: '경영 대시보드', path: '#/dashboard', task: 'T-21' },
   ] },
   { key: 'master', name: '기준정보', screens: [
     { scr: 'SCR-02', title: '품목', path: '#/master/items', task: 'T-04' },
